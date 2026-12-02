@@ -12,7 +12,8 @@ export GITLAB_HOST="${GITLAB_HOST:-gitlab.com}"
 PROJECT="${GITLAB_PROJECT:?Set GITLAB_PROJECT to the URL-encoded path of the GitLab project, for example group%2Fproject}"
 OUT="$DIR/overlaps.txt"
 # The MRs of the same branch: the change does not conflict with itself
-OWN=" $(cat "$DIR/own-mr.txt" 2>/dev/null | tr '\n' ' ')"
+OWN=""
+[ ! -f "$DIR/own-mr.txt" ] || OWN=" $(tr '\n' ' ' < "$DIR/own-mr.txt")"
 
 if ! open=$(glab api --paginate "projects/$PROJECT/merge_requests?state=opened&per_page=100" | jq -r '.[].iid'); then
 	echo "INCOMPLETE: the list of open MRs could not be read" | tee "$OUT" >&2

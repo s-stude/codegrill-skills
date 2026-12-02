@@ -44,6 +44,7 @@ echo '*' > tmp/grill-change/.gitignore
 # Collected aside and published at the end, so a failed run does not leave a mix of old and new files
 NEW="$(mktemp -d "tmp/grill-change/.new-XXXXXX")"
 trap 'rm -rf "$NEW"' EXIT
+: > "$NEW/own-mr.txt"    # always written, so the list of an earlier run cannot stay
 
 WARNINGS=""
 warn() { WARNINGS="$WARNINGS- Warning: $1"$'\n'; }
@@ -146,6 +147,9 @@ branch_against_target() {
 		warn "The own MR !$iid could not be read. Its text and comments are not here"
 		return
 	fi
+	# The target and the base come from the list of MRs, which was read earlier
+	jq -e --arg source "$1" --arg target "$TARGET" '.source_branch == $source and .target_branch == $target and .state == "opened"' "$NEW/mr.json" > /dev/null ||
+		stop "!$iid was changed while the data was collected. Nothing was changed here, run it again" 4
 	local head
 	head=$(jq -r .sha "$NEW/mr.json")
 	[ "$head" = "$SHA" ] || warn "The own MR !$iid is at the commit ${head:0:8}, and this review is about ${SHA:0:8}. The comments and the pipeline of the MR are about its commit"
@@ -262,6 +266,7 @@ GOAL_SOURCE="${GOAL:+the words of the user}"
 
 {
 	printf '%s\n' "$SUBJECT" "$SHA" "$BASE" "$TARGET" "$TARGET_SHA" "$GOAL" "$OWN" "$MR_IDENTITY"
+	sort "$NEW/own-mr.txt"
 	[ -z "$IID" ] || cat "$NEW/notes.md"
 } | shasum -a 256 | cut -d' ' -f1 > "$NEW/snapshot-id.txt"
 
@@ -277,9 +282,11 @@ if [ -e "$DIR/context.md" ] && ! cmp -s "$NEW/snapshot-id.txt" "$DIR/snapshot-id
 		exit 6
 	fi
 
-	OLD="$DIR/previous/$(date +%Y%m%d-%H%M%S)-$(sed -n 's/^- SHA: \(........\).*/\1/p' "$DIR/context.md")"
-	mkdir -p "$OLD"
-	find "$DIR" -mindepth 1 -maxdepth 1 ! -name previous -exec mv {} "$OLD/" \;
+	mkdir -p "$DIR/previous"
+	OLD=$(mktemp -d "$DIR/previous/$(date +%Y%m%d-%H%M%S)-$(sed -n 's/^- SHA: \(........\).*/\1/p' "$DIR/context.md")-XXXX")
+	for item in "$DIR"/*; do
+		[ "$item" = "$DIR/previous" ] || mv "$item" "$OLD/"
+	done
 	echo "The commit, the goal, the MR or the target branch changed. The old results are now in $OLD: run all the jobs again" >&2
 fi
 
