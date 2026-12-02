@@ -32,7 +32,7 @@ Highest severity caused by this change: <blocker / critical / major / minor / no
 Highest severity that existed before: <the same scale>
 ```
 
-The final verdict on the change (`merge` or `no-merge`) comes from these lines of all the steps, and only the `verdict` session gives it. Do not give a merge verdict in your own step. Choose the severity by the effect, not by the verdict that you expect. Then:
+The final verdict on the change (`merge` or `no-merge`) comes from these lines of all the steps and from the conflicts with the target in `context.md`, and only the `verdict` session gives it. Do not give a merge verdict in your own step. Choose the severity by the effect, not by the verdict that you expect. Then:
 
 1. Answer: one or two sentences that answer the question of the job.
 2. Findings, the worst first: what occurs, where (`file:line`), a concrete example, the evidence mark, and what to do. Use the severities in `rules.md`: `blocker`, `critical`, `major`, `minor`.

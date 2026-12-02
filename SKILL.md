@@ -19,7 +19,7 @@ Each job is a prompt in `prompts/<job>.md`. A separate Claude in its own agterm 
 | `ux` | Will it confuse the user, and what is better? |
 | `docs` | Do the project docs still tell the truth after it? |
 
-The final step, `verdict`, is one more companion. It reads all the results, writes one review of the change (`step-results/verdict.md`), and ends with its verdict: `merge` or `no-merge`, from the severity of each step result.
+The final step, `verdict`, is one more companion. It reads all the results, writes one review of the change (`step-results/verdict.md`), and ends with its verdict: `merge` or `no-merge`, from the severity of each step result and the conflicts with the target. A missing result also gives `no-merge`.
 
 Before an MR exists, one or two jobs are useful during the work: `history` and `conflicts` find a wrong direction while it is cheap to change. Run all the jobs once, before you open an MR.
 

@@ -72,17 +72,21 @@ save_mr() {
 		MR_IDENTITY=$(identity < "$NEW/mr.json") && rm "$NEW/notes.json" && IID="$1"
 }
 
+branch_mrs() {
+	glab api "$MRS?state=all&per_page=100&source_branch=$(uri "$1")" 2>/dev/null | jq -ce '[.[] | select(.source_project_id == .project_id)]' 2>/dev/null
+}
+merged_of() { jq -r '.[] | select(.state == "merged") | "\(.iid) \(.sha) \(.squash_commit_sha // .merge_commit_sha // .sha) \(.target_branch)"'; }
+
 MERGED=""    # "<number> <commit> <its commit in the target> <target>" for each merged MR of the branch
 # The MRs of a branch. Sets OWN, TARGET if the user did not give one, and MERGED
 find_own_mr() {
 	local list found
-	if ! list=$(glab api "$MRS?state=all&per_page=100&source_branch=$(uri "$1")" 2>/dev/null) ||
-		! list=$(jq -c '[.[] | select(.source_project_id == .project_id)]' <<< "$list" 2>/dev/null); then
+	if ! list=$(branch_mrs "$1"); then
 		OWN="UNKNOWN, GitLab could not be read"
-		warn "GitLab could not be read, so an open MR of this branch can exist. Its text and comments are not here"
+		warn "GitLab could not be read, so an open MR of this branch can exist. Its text and comments are not here. It was also not checked if the branch is already merged"
 		return
 	fi
-	MERGED=$(jq -r '.[] | select(.state == "merged") | "\(.iid) \(.sha) \(.squash_commit_sha // .merge_commit_sha // .sha) \(.target_branch)"' <<< "$list")
+	MERGED=$(merged_of <<< "$list")
 	list=$(jq -c '[.[] | select(.state == "opened")]' <<< "$list")
 	jq -r '.[].iid' <<< "$list" > "$NEW/own-mr.txt"
 	found=$(jq -r --arg target "$TARGET" '.[] | select($target == "" or .target_branch == $target) | "\(.iid) \(.target_branch)"' <<< "$list")
@@ -114,7 +118,7 @@ check_merged() {
 			warn "!$iid of this branch is already merged into $TARGET, at a commit that is not local (${head:0:8}). A part of this change can be in $TARGET already"
 		elif git merge-base --is-ancestor "$SHA" "$head"; then
 			# An open MR with the same commits means that they are proposed again, for example after a revert
-			[ "$KIND" = range ] || [[ "$OWN" =~ ^[0-9]+$ ]] ||
+			[[ "$KIND" = range || "$OWN" =~ ^[0-9]+$ ]] ||
 				stop "$SUBJECT was already merged into $TARGET: !$iid had all its commits. To review them in spite of that, use: mr $iid"
 			warn "These commits were already merged into $TARGET with !$iid"
 		elif git merge-base --is-ancestor "$head" "$SHA" && ! git merge-base --is-ancestor "$head" "$BASE"; then
@@ -171,6 +175,18 @@ subject_mr() {
 		warn_conflicts
 	elif jq -e .has_conflicts "$NEW/mr.json" > /dev/null; then
 		warn "The merge into $TARGET has conflicts. GitLab does not say in which files"
+	else
+		warn "Conflicts with $TARGET were not checked, because the commits are not local"
+	fi
+
+	# An older MR of the same branch. The MR of a fork has a branch with the same name in another project
+	jq -e '.source_project_id == .project_id' "$NEW/mr.json" > /dev/null && have "$SHA" && have "$BASE" || return 0
+	local list
+	if list=$(branch_mrs "$(jq -r .source_branch "$NEW/mr.json")"); then
+		MERGED=$(merged_of <<< "$list")
+		check_merged
+	else
+		warn "It was not checked if an older MR of this branch is already merged"
 	fi
 }
 
