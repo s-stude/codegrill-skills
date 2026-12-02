@@ -72,7 +72,7 @@ Everything about one MR is in `tmp/grill-mr/<mr-number>/`:
 | `step-results/verdict.md` | the review of the MR, from all the results |
 | `previous/` | older results: of a job that ran again, or all files of an older round |
 
-One snapshot is one round of the review. To run a job again in the same round, skip step 1 and use the folder that is there. Collect again when the MR may have changed. If the commit, the base, the target branch or the text of the MR changed, `collect-context.sh` moves everything to `previous/`, and all the jobs must run again. It stops with exit code 6 while sessions of the old round are open: ask the user and close them in the same way.
+One snapshot is one round of the review. To run a job again in the same round, skip step 1 and use the folder that is there. Collect again when the MR may have changed. If the commit, the base, the target branch, the text or the comments of the MR changed, `collect-context.sh` moves everything to `previous/`, and all the jobs must run again. It stops with exit code 6 while sessions of the old round are open: ask the user and close them in the same way.
 
 ## Never change the MR
 

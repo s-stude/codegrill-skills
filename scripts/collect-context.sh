@@ -89,9 +89,9 @@ fi
 	jq -r '.description // "(empty)"' "$NEW/mr.json"
 } > "$NEW/context.md"
 
-printf '%s %s\n' "$IDENTITY" "$TARGET_SHA" | shasum -a 256 | cut -d' ' -f1 > "$NEW/snapshot-id.txt"
+{ printf '%s %s\n' "$IDENTITY" "$TARGET_SHA"; cat "$NEW/notes.md"; } | shasum -a 256 | cut -d' ' -f1 > "$NEW/snapshot-id.txt"
 
-# Results of another state of the MR or of the target branch must not mix with the new ones
+# Results of another state of the MR, its comments or the target branch must not mix with the new ones
 if [ -e "$DIR/context.md" ] && ! cmp -s "$NEW/snapshot-id.txt" "$DIR/snapshot-id.txt"; then
 	old=$("$BASH" "$SCRIPTS/open-sessions.sh" "$DIR")
 	if [ -n "$old" ]; then
