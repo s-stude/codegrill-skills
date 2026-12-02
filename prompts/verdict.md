@@ -40,7 +40,7 @@ The other sessions did not see each other. They found the same problem from diff
    ```text
    ⚠️ THE REVIEW IS NOT COMPLETE: <job>, <job> gave no usable result (<why>).
    Nobody answered: <the question of each job>.
-   RUN AGAIN: grill-mr <number> <job> <job> verdict
+   RUN AGAIN: grill-change <number> <job> <job> verdict
    ```
 
    Then give the rest of the review as usual, and say which verdict the steps with a result would give.

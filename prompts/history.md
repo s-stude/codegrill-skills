@@ -27,7 +27,7 @@ This is analysis and ideas, not a list of commits.
 3. Read all the conversations of every related MR that you found: merged, closed and open. This is required, because the reasons, doubts and rejected ideas are there and not in the code. Save them with one command:
 
    ```bash
-   bash .agents/skills/grill-mr/scripts/collect-conversations.sh <context folder> 44 37 102    # writes past/<number>.md and the images
+   bash .agents/skills/grill-change/scripts/collect-conversations.sh <context folder> 44 37 102    # writes past/<number>.md and the images
    ```
 
    Read each file to the end: the description, all threads with their replies, the resolved ones too. Open the images, because a comment is often only a screenshot and a short question. If a conversation names another related MR, add it and read it in the same way. If the script reports fewer comments than expected, or cannot read something, say it in the report. If there are too many related MRs to read all, read those that changed the same rule first. Then the answer starts with "The history is incomplete" and names the MRs that you did not read.

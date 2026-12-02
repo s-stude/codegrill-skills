@@ -20,12 +20,12 @@ esac
 MR="projects/$PROJECT/merge_requests/$IID"
 SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
 cd "$(git rev-parse --show-toplevel)"
-DIR="tmp/grill-mr/$IID"
+DIR="tmp/grill-change/mr-$IID"
 mkdir -p "$DIR"
-echo '*' > tmp/grill-mr/.gitignore
+echo '*' > tmp/grill-change/.gitignore
 
 # Collected aside and published at the end, so a failed run does not leave a mix of old and new files
-NEW="$(mktemp -d "tmp/grill-mr/.new-$IID-XXXXXX")"
+NEW="$(mktemp -d "tmp/grill-change/.new-$IID-XXXXXX")"
 trap 'rm -rf "$NEW"' EXIT
 
 glab api "$MR" > "$NEW/mr.json"

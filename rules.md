@@ -22,7 +22,7 @@
 
 ## Report
 
-Answer in the user's language, in the session, and save the same text as `step-results/<job>.md` in the context folder (`tmp/grill-mr/<mr-number>/step-results/<job>.md`). Save it when the work is complete: write `step-results/<job>.md.tmp` first, then rename it with `mv`, because the `verdict` session starts when the file appears. If a discussion with the user changes a finding later, update the file too.
+Answer in the user's language, in the session, and save the same text as `step-results/<job>.md` in the context folder (`tmp/grill-change/mr-<number>/step-results/<job>.md`). Save it when the work is complete: write `step-results/<job>.md.tmp` first, then rename it with `mv`, because the `verdict` session starts when the file appears. If a discussion with the user changes a finding later, update the file too.
 
 The first lines after the title are:
 

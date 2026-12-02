@@ -1,5 +1,5 @@
 ---
-name: grill-mr
+name: grill-change
 description: Grill a GitLab merge request before people accept it, with separate jobs - code review, test coverage, history (did we do this before), conflicts with other app areas, potential bugs, confusing UX, project docs. Each job is a prompt that a separate Claude reads and works on in its own agterm companion session. Use it when the user says "grill", "grill MR 160", "check this MR from all sides", or asks one of the single questions about an MR - "did we do this in the past", "what can this break", "do tests cover it", "is the UX confusing", "find bugs in this MR", "are the docs updated after this MR". Needs an existing MR: not for an idea or a task without one. Not for answering reviewers' comments or fixing the pipeline, and not for opening an MR.
 ---
 
@@ -21,20 +21,20 @@ Each job is a prompt in `prompts/<job>.md`. A separate Claude in its own agterm 
 
 The final step, `verdict`, is one more companion. It reads all the results, writes one review of the MR (`step-results/verdict.md`), and ends with its verdict: `merge` or `no-merge`, from the severity of each step result.
 
-Input: an MR number or link. If there is no MR yet, say that this skill needs one, and stop. Optional: the names of the jobs. `grill-mr 160 history ux` runs two jobs. A question that fits one job runs only that job. With no job and no such question, run all of them, and tell the user how many sessions you open, because each one costs tokens. A run of all jobs ends with `verdict`. After a run of some jobs, start it only if the user asks for one review. `grill-mr 160 verdict` joins the results that are already there.
+Input: an MR number or link. If there is no MR yet, say that this skill needs one, and stop. Optional: the names of the jobs. `grill-change 160 history ux` runs two jobs. A question that fits one job runs only that job. With no job and no such question, run all of them, and tell the user how many sessions you open, because each one costs tokens. A run of all jobs ends with `verdict`. After a run of some jobs, start it only if the user asks for one review. `grill-change 160 verdict` joins the results that are already there.
 
 ## Steps
 
 1. **Collect the context once.** All jobs read the same snapshot, so they judge the same commit.
 
    ```bash
-   bash .agents/skills/grill-mr/scripts/collect-context.sh 160    # prints the folder: tmp/grill-mr/160
+   bash .agents/skills/grill-change/scripts/collect-context.sh 160    # prints the folder: tmp/grill-change/mr-160
    ```
 
 2. **Start one companion for each job.** The last argument is the user's own question, if there is one:
 
    ```bash
-   bash .agents/skills/grill-mr/scripts/open-companion.sh tmp/grill-mr/160 history "why do we ask for the same again?"
+   bash .agents/skills/grill-change/scripts/open-companion.sh tmp/grill-change/mr-160 history "why do we ask for the same again?"
    ```
 
    The script writes a brief (paths and question), and starts Claude with it. Check in `agtermctl tree --json` that each new session runs `claude`, then give the user a link to each one (`agterm://session/<id>`). If you do the same research here, the user pays twice and gets two versions of the answer.
@@ -42,7 +42,7 @@ Input: an MR number or link. If there is no MR yet, say that this skill needs on
    Each job has one open session. Exit code 6 means that an older session of this job is still open, also a finished one, which could later write over the new result. Before a second run, list the old sessions once for all the jobs that you want to start:
 
    ```bash
-   bash .agents/skills/grill-mr/scripts/open-sessions.sh tmp/grill-mr/160 history docs verdict    # no names: all jobs
+   bash .agents/skills/grill-change/scripts/open-sessions.sh tmp/grill-change/mr-160 history docs verdict    # no names: all jobs
    ```
 
    Show them to the user with their links and ask if you can close them. Close them only after a yes, with `agtermctl session close --undoable --target <id>`, because a conversation in them is lost. If the user wants to keep one, do not run that job again: they can ask the open session to do more.
@@ -52,7 +52,7 @@ Input: an MR number or link. If there is no MR yet, say that this skill needs on
 3. **Start `verdict` last**, in the same way:
 
    ```bash
-   bash .agents/skills/grill-mr/scripts/open-companion.sh tmp/grill-mr/160 verdict
+   bash .agents/skills/grill-change/scripts/open-companion.sh tmp/grill-change/mr-160 verdict
    ```
 
    You do not need to wait for the other jobs. This session first waits in the shell, without Claude and without tokens, until each started job has a result that is newer than its brief. It shows what it waits for, and the user can press Enter there to continue without a job that will not finish. Until then, `tree` shows no `claude` in it, and that is correct.
@@ -61,7 +61,7 @@ Input: an MR number or link. If there is no MR yet, say that this skill needs on
 
 ## Files
 
-Everything about one MR is in `tmp/grill-mr/<mr-number>/`:
+Everything about one MR is in `tmp/grill-change/mr-<number>/`:
 
 | File | What |
 | --- | --- |
