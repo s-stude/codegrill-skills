@@ -54,7 +54,7 @@ The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab`
    - `--target` is the branch to merge into. Without it, the script takes the target of the open MR of this branch, or `master`. An MR has its own target.
    - Exit code 7 means that this subject cannot be reviewed, and the message says why. Do not choose another subject without asking. A common reason is a branch that is already merged. Exit code 6 is explained in "Files".
 
-   Then read the list at the top of `context.md`, and tell the user in one or two lines: the subject, the commit, the number of commits, the base, the own MR, how many sessions you open (each one costs tokens), and each warning. Do not wait for an answer, with two exceptions: a warning starts with "ASK THE USER FIRST", or a warning shows that this is not what the user asked for.
+   Then read the list at the top of `context.md`, and tell the user in one or two lines: the subject, the commit, the number of commits, the base, the own MR, how many sessions you open (each one costs tokens), and each warning. Do not wait for an answer, with two exceptions: a warning starts with "ASK THE USER FIRST" and the user has not answered that question already (for example, "review it again after the revert"), or a warning shows that this is not what the user asked for.
 
 4. **Start one companion for each job.** The last argument is the user's own question, if there is one:
 

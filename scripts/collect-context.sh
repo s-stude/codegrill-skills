@@ -107,15 +107,19 @@ find_target() {
 	warn "origin/$TARGET could not be fetched. The base and each statement about $TARGET can be out of date"
 }
 
-# Is all of a commit in the target today? Then a merge of it changes nothing
+# Is all of a commit in the target today? Then a merge of it changes nothing. 0: yes, 1: no, 2: git could not compare
 in_target() {
-	local tree
-	tree=$(git merge-tree --write-tree --no-messages "$TARGET_SHA" "$1" 2>/dev/null) && [ "$tree" = "$(git rev-parse "$TARGET_SHA^{tree}")" ]
+	local tree target_tree code=0
+	tree=$(git merge-tree --write-tree --no-messages "$TARGET_SHA" "$1" 2>/dev/null) || code=$?
+	[ "$code" -le 1 ] || return 2
+	[ "$code" -eq 0 ] || return 1
+	target_tree=$(git rev-parse "$TARGET_SHA^{tree}") || return 2
+	[ "$tree" = "$target_tree" ]
 }
 
 # A squash merge leaves no trace in git: the commits of the branch still look new. Only the MR tells that they are in the target
 check_merged() {
-	local iid head landed target part
+	local iid head landed target part present
 	while read -r iid head landed target; do
 		[ "$target" = "$TARGET" ] || continue
 		# The branch has merged the target since then, so the base has these commits and the diff is correct
@@ -134,7 +138,11 @@ check_merged() {
 		fi
 
 		# The MR proves only that it was merged once. A revert or a later change of the same lines look the same to git
-		if ! in_target "$head"; then
+		present=0
+		in_target "$head" || present=$?
+		if [ "$present" -gt 1 ]; then
+			warn "ASK THE USER FIRST: !$iid was merged into $TARGET with $part of these commits. It was not checked if their code is still there, because git merge-tree failed. The review has all the commits"
+		elif [ "$present" -eq 1 ]; then
 			warn "ASK THE USER FIRST: !$iid was merged into $TARGET with $part of these commits, but $TARGET has changed or reverted that code since then. This can be an old branch that nobody needs, or a second try after a revert. The review has all the commits"
 		elif [ "$part" = all ]; then
 			# An open MR with the same commits means that they are proposed again, for example after a revert
