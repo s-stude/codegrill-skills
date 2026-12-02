@@ -73,7 +73,7 @@ save_mr() {
 }
 
 branch_mrs() {
-	glab api "$MRS?state=all&per_page=100&source_branch=$(uri "$1")" 2>/dev/null | jq -ce '[.[] | select(.source_project_id == .project_id)]' 2>/dev/null
+	glab api --paginate "$MRS?state=all&per_page=100&source_branch=$(uri "$1")" 2>/dev/null | jq -ce '[.[] | select(.source_project_id == .project_id)]' 2>/dev/null
 }
 merged_of() { jq -r '.[] | select(.state == "merged") | "\(.iid) \(.sha) \(.squash_commit_sha // .merge_commit_sha // .sha) \(.target_branch)"'; }
 
@@ -107,21 +107,41 @@ find_target() {
 	warn "origin/$TARGET could not be fetched. The base and each statement about $TARGET can be out of date"
 }
 
+# Is all of a commit in the target today? Then a merge of it changes nothing
+in_target() {
+	local tree
+	tree=$(git merge-tree --write-tree --no-messages "$TARGET_SHA" "$1" 2>/dev/null) && [ "$tree" = "$(git rev-parse "$TARGET_SHA^{tree}")" ]
+}
+
 # A squash merge leaves no trace in git: the commits of the branch still look new. Only the MR tells that they are in the target
 check_merged() {
-	local iid head landed target
+	local iid head landed target part
 	while read -r iid head landed target; do
 		[ "$target" = "$TARGET" ] || continue
 		# The branch has merged the target since then, so the base has these commits and the diff is correct
 		[ "$SHA" = "$head" ] || ! have "$landed" || ! git merge-base --is-ancestor "$landed" "$BASE" || continue
 		if ! have "$head"; then
 			warn "!$iid of this branch is already merged into $TARGET, at a commit that is not local (${head:0:8}). A part of this change can be in $TARGET already"
-		elif git merge-base --is-ancestor "$SHA" "$head"; then
+			continue
+		fi
+
+		if git merge-base --is-ancestor "$SHA" "$head"; then
+			part="all"
+		elif git merge-base --is-ancestor "$head" "$SHA" && ! git merge-base --is-ancestor "$head" "$BASE"; then
+			part="a part"
+		else
+			continue
+		fi
+
+		# The MR proves only that it was merged once. A revert or a later change of the same lines look the same to git
+		if ! in_target "$head"; then
+			warn "ASK THE USER FIRST: !$iid was merged into $TARGET with $part of these commits, but $TARGET has changed or reverted that code since then. This can be an old branch that nobody needs, or a second try after a revert. The review has all the commits"
+		elif [ "$part" = all ]; then
 			# An open MR with the same commits means that they are proposed again, for example after a revert
 			[[ "$KIND" = range || "$OWN" =~ ^[0-9]+$ ]] ||
 				stop "$SUBJECT was already merged into $TARGET: !$iid had all its commits. To review them in spite of that, use: mr $iid"
 			warn "These commits were already merged into $TARGET with !$iid"
-		elif git merge-base --is-ancestor "$head" "$SHA" && ! git merge-base --is-ancestor "$head" "$BASE"; then
+		else
 			warn "!$iid is already merged into $TARGET with the commits up to ${head:0:8}, and they look new here. For only the later commits, use: range ${head:0:8}..${SHA:0:8}"
 		fi
 	done <<< "$MERGED"
@@ -180,9 +200,9 @@ subject_mr() {
 	fi
 
 	# An older MR of the same branch. The MR of a fork has a branch with the same name in another project
-	jq -e '.source_project_id == .project_id' "$NEW/mr.json" > /dev/null && have "$SHA" && have "$BASE" || return 0
+	jq -e '.source_project_id == .project_id' "$NEW/mr.json" > /dev/null || return 0
 	local list
-	if list=$(branch_mrs "$(jq -r .source_branch "$NEW/mr.json")"); then
+	if have "$SHA" && have "$BASE" && have "$TARGET_SHA" && list=$(branch_mrs "$(jq -r .source_branch "$NEW/mr.json")"); then
 		MERGED=$(merged_of <<< "$list")
 		check_merged
 	else
