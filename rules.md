@@ -6,7 +6,7 @@
 
 **Read only in the repository and in the task tracker too.** No changes to product code, no commits or pushes. Put temporary files in the context folder and stop what you start.
 
-**Judge one commit.** `context.md` has the SHA and the base. Read files at that SHA: `git show "${SHA}:path"` (with braces, because zsh changes `$SHA:path`). If the commit is not local, say so and work from `diff.patch`. A defect that is also in the base is not caused by this MR: report it separately as "existed before".
+**Judge one commit.** `context.md` has three commits: the SHA of the MR, the base that it is compared with, and the target branch as it is now. Use the base to decide what this MR causes, and the target to decide what the project has today. Never use a local branch name for the target, because it can be old. If `context.md` says that something is not local or is left out, repeat it in your report as a gap. Read files at that SHA: `git show "${SHA}:path"` (with braces, because zsh changes `$SHA:path`). If the commit is not local, say so and work from `diff.patch`. A defect that is also in the base is not caused by this MR: report it separately as "existed before".
 
 **The description is a claim.** Check in the code what the MR says it does, for every screen and case it names. A shared component can work on one screen and not on another, because the callers differ.
 
@@ -22,7 +22,7 @@
 
 ## Report
 
-Answer in the user's language, in the session, and save the same text as `step-results/<job>.md` in the context folder (`tmp/grill-mr/<mr-number>/step-results/<job>.md`). Save it once, when the work is complete, because the `verdict` session starts when the file appears. If a discussion with the user changes a finding later, update the file too.
+Answer in the user's language, in the session, and save the same text as `step-results/<job>.md` in the context folder (`tmp/grill-mr/<mr-number>/step-results/<job>.md`). Save it when the work is complete: write `step-results/<job>.md.tmp` first, then rename it with `mv`, because the `verdict` session starts when the file appears. If a discussion with the user changes a finding later, update the file too.
 
 The first lines after the title are:
 

@@ -25,8 +25,8 @@ Decide the level by what a test really runs, not by its file name. Many tests re
 
 Decide for each of the six levels if a test is feasible for this MR. It is feasible when both answers are yes:
 
-1. **Can a test at this level see the change?** It would pass on the MR and fail on the base. A change that does not touch a query or stored data cannot be seen by a database test. A change in a function that a screen uses can be seen by a test of that screen, also when the function has unit tests.
-2. **Is the infrastructure in the target branch?** The proof is an existing test of this level there that you can use as a pattern. Look in the target branch first. If the level exists only in another branch (`git branch -a`, names with `bdd` or `component`), it is not feasible yet: name the branch, and give the test as a proposal.
+1. **Can a test at this level see the change?** For new or changed behaviour: the test would pass on the MR and fail on the base. For behaviour that must stay the same, as in a refactoring: the test passes on both, and fails when you break that behaviour in the new code. A change that does not touch a query or stored data cannot be seen by a database test. A change in a function that a screen uses can be seen by a test of that screen, also when the function has unit tests.
+2. **Is the infrastructure there?** It is there if the target branch has it, or if this MR adds it. The proof is an existing test of this level that you can use as a pattern. Look at the target commit of `context.md` and at the SHA. If the level exists only in another branch (`git branch -a`, names with `bdd` or `component`), it is not feasible yet: name the branch, and give the test as a proposal.
 
 Then give the level one state:
 
@@ -40,7 +40,7 @@ Then give the level one state:
 
 Write one finding for each `missing` level, with the severity `major`, that says: "Tests are missing at the level <level>. They are possible: <the pattern test or your own test that runs>." If a level is `covered` but some behaviours have no test there, that is a separate finding with a severity by its effect.
 
-A change without an effect on behaviour (comments, docs, formatting) has no feasible level. A refactoring has no new behaviour either, but check that old tests cover the code that moved.
+A change without an effect on behaviour (comments, docs, formatting) has no feasible level. In a refactoring, the main change is the behaviour that must stay the same: old tests that protect it make a level `covered`.
 
 ## Steps
 
@@ -51,7 +51,7 @@ A change without an effect on behaviour (comments, docs, formatting) has no feas
    - Search by the screen, the action and the words of the user, not only by the symbol. Read the rules and the scenarios that you find.
    - For each action of the user that the change touches, give one state: `covered` (a feature file has a scenario for this behaviour), `outdated` (a scenario describes the old behaviour), `no scenario` (the use case exists, but not this rule or refusal), `no feature file` (only the catalogue has it), `missing` (nobody described it).
    - Then zoom out: which journey passes through this change, and what does the next screen do with the result?
-4. **Prove that the tests work.** Run the new tests on the new code (pass) and on the base code (fail). A test that passes on both proves nothing about this change. Then make small breaks in a copy of the changed code, one at a time (remove a condition, change a limit, swap the order), and see which breaks no test finds. Leave out a break that changes no result. Work on copies in the context folder, never in the worktree, and read how the project runs its tests before you run several files. Database tests need a real database: use only your own temporary database, or say that you did not run them.
+4. **Prove that the tests work.** Run the tests of the changed behaviour on the new code (pass) and on the base code (fail). A test that passes on both does not prove new behaviour, but it can protect old behaviour: break that behaviour in a copy of the new code, and see if the test fails. Then make a few small breaks of the changed lines, one at a time (remove a condition, change a limit, swap the order), and see which breaks no test finds. Choose the breaks that can hurt a user, not more than about ten, because this is a check of the tests and not the job itself. Leave out a break that changes no result. Work on copies in the context folder, never in the worktree, and read how the project runs its tests before you run several files. Database tests need a real database: use only your own temporary database, or say that you did not run them. A test that exists and a test that ran are two facts: for each level, say if you ran its tests at this SHA.
 5. **Decide the state of each level** with the rule above. Check every `missing` and every `not feasible` a second time, because they decide if the MR can be merged. The best proof of `missing` is a test that you wrote and ran: it passes on the MR and fails on the base.
 6. **Propose the missing tests**: first those that make each `missing` level `covered`, then the others in order of the risk that they remove. For unit, component, integration and database: file, test name, input, and the expected result from the specification, not from the code. If you wrote and ran a proposal, give the path of the file. For BDD: a short Gherkin scenario with exact values and the id of the use case. Extend an existing use case before you add a new one.
 

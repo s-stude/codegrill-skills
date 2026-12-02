@@ -5,17 +5,33 @@ set -euo pipefail
 DIR="${1:-}"; JOB="${2:-}"; QUESTION="${3:-}"
 SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 
-[ -n "$DIR" ] && [ -f "$DIR/context.md" ] && [ -f "$SKILL/prompts/$JOB.md" ] || {
-	echo "Usage: $0 <context folder> <job> [user's question]" >&2
+[ -n "$DIR" ] && [ -f "$DIR/context.md" ] && [ -f "$DIR/mr.json" ] && [ -f "$SKILL/prompts/$JOB.md" ] || {
+	echo "Usage: $0 <context folder of an MR> <job> [user's question]" >&2
 	echo "Jobs: $(cd "$SKILL/prompts" && ls | sed 's/\.md$//' | tr '\n' ' ')" >&2
 	exit 2
 }
+
 ROOT="$(git rev-parse --show-toplevel)"
 DIR="$(cd "$DIR" && pwd)"
 mkdir -p "$DIR/steps" "$DIR/step-results"
+
 if [ "$JOB" = verdict ] && [ -z "$(find "$DIR/steps" "$DIR/step-results" -name '*.md' ! -name 'verdict*')" ]; then
 	echo "The verdict job joins the results of other jobs: start at least one of them first" >&2
 	exit 5
+fi
+
+NAME="$(basename "$DIR") $JOB"
+if [ "${AGTERM_ENABLED:-}" = 1 ]; then
+	# Two sessions that write the same result would mix two runs
+	running=$(agtermctl tree --json --socket "$AGTERM_SOCKET" --window "$AGTERM_WINDOW_ID" |
+		jq -r --arg name "$NAME" '[.. | objects | select(.name? == $name and .status? == "active") | .id] | first // empty')
+	[ -z "$running" ] || { echo "\"$NAME\" still works: agterm://session/$running. Wait for it or close it first" >&2; exit 6; }
+fi
+
+# The result of an earlier run is kept, but it must not look like the result of this one
+if [ -e "$DIR/step-results/$JOB.md" ]; then
+	mkdir -p "$DIR/previous"
+	mv "$DIR/step-results/$JOB.md" "$DIR/previous/$JOB-$(date +%Y%m%d-%H%M%S).md"
 fi
 
 cat > "$DIR/steps/$JOB-brief.md" <<BRIEF
@@ -31,7 +47,8 @@ BRIEF
 
 CLAUDE="$(type -P claude)" || { echo "claude is not on PATH" >&2; exit 4; }
 
-# A job only reads: commands that can change an MR or push are refused whatever the permission mode is
+# An extra guard against the usual write commands, not a full lock: "glab mr --repo X merge" or "git -C . push" get through.
+# Only a read-only GitLab token (scope read_api) can stop all changes
 DENY=("Bash(*git push*)")
 for action in approve close create delete for merge note rebase reopen revoke subscribe todo unsubscribe update; do
 	DENY+=("Bash(*glab mr $action*)")
@@ -56,4 +73,4 @@ chmod +x "$DIR/start-$JOB.sh"
 [ "${AGTERM_ENABLED:-}" = 1 ] || { echo "Not inside agterm. Run this in another terminal: $DIR/start-$JOB.sh" >&2; exit 3; }
 
 agtermctl session new --socket "$AGTERM_SOCKET" --parent "$AGTERM_SESSION_ID" --cwd "$ROOT" \
-	--name "$(basename "$DIR") $JOB" --no-select --wait --command "$(printf %q "$DIR/start-$JOB.sh")"
+	--name "$NAME" --no-select --wait --command "$(printf %q "$DIR/start-$JOB.sh")"

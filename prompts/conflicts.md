@@ -8,7 +8,14 @@ Yours: unchanged code and stored data that depend on the old behaviour. Not your
 
 1. Say in one sentence which rule of the app changes: "before X, now Y".
 2. Find everything that depends on X: the callers, and the code that has its own copy of the rule. A copy does not show in a search for the symbol, so search for the idea too (field names, texts, similar comparisons).
-3. Go through all the areas. Write "none" with a reason instead of skipping a row:
+3. Compare with the other open MRs. This takes approximately one minute and writes `overlaps.txt`:
+
+   ```bash
+   bash .agents/skills/grill-mr/scripts/collect-overlaps.sh <context folder>
+   ```
+
+   If it says `INCOMPLETE`, repeat that in your report. An unread MR is not "no overlap".
+4. Go through all the areas. Write "none" with a reason instead of skipping a row:
 
    | Area | Look for |
    | --- | --- |
@@ -21,9 +28,7 @@ Yours: unchanged code and stored data that depend on the old behaviour. Not your
    | Other modes | offline and online data, read only, an external user with limited rights |
    | Other open MRs | `overlaps.txt`: the same files, and MRs that change the same rule in other files |
 
-4. For each conflict, give a user story with real values: what the user had, what they do, what they see now. Then give the workaround, if one exists.
-5. Separate a direct effect from an indirect one. If users can do less than before, say it even if the new rule is better.
-
-For a request without code, do the same with the rule that the request asks for, and name the decisions that it leaves open.
+5. For each conflict, give a user story with real values: what the user had, what they do, what they see now. Then give the workaround, if one exists.
+6. Separate a direct effect from an indirect one. If users can do less than before, say it even if the new rule is better.
 
 **Extra in the report:** the area table with the effect (`none`, `changed`, `conflict`, `better`) and the reason.

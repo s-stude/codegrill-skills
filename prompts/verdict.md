@@ -8,7 +8,7 @@ The other sessions did not see each other. They found the same problem from diff
 
 ## Steps
 
-1. **Read every `step-results/*.md` completely**, each one to its last line. Leave out `verdict.md`: it is your own output, from an earlier run if it is there. The sections at the end ("Existed before", "For other jobs", "Not checked", follow-ups) often hold what no other file has. Compare the list with the jobs that exist (`prompts/`): a job without a result is a gap in the review, so name it. If a result is for another commit than `context.md`, or older than its brief, say so and do not use it as proof for this commit.
+1. **Read every `step-results/*.md` completely**, each one to its last line. Leave out `verdict.md`: it is your own output, from an earlier run if it is there. The sections at the end ("Existed before", "For other jobs", "Not checked", follow-ups) often hold what no other file has. Compare the list with the jobs that exist (`prompts/`). A job has **no usable result** if the file is missing, empty or cut off, is for another commit than `context.md`, or says itself that it could not do its work. Do not use such a result as proof, and do not do the missing job yourself.
 
 2. **Make the list of all items**: findings, notes for other jobs, proposals, missing tests, texts to paste, open questions. Give each one its source. This list is your control: at the end, each item is in the review, joined with another item, or rejected with a reason.
 
@@ -22,9 +22,11 @@ The other sessions did not see each other. They found the same problem from diff
 
 5. **Check what carries the verdict.** Verify each `blocker`, `critical` and `major` yourself, in the code or with a run. Do no other new research: if something is missing, write it as "not checked".
 
-6. **Write the review** in the form below, all sections except "Verdict". Then go through the list from step 2 and check that no item is lost.
+6. **List what a person must still check.** List the effects of the diff: what a user, another program or the stored data gets from the change. For each one, say if the proof was done at this SHA and by whom (a step that ran it, or the author with evidence). The jobs read code and run small tests, so the check in the real app and the run on a real database are usually open. An open check does not change the verdict, but the reader must see it directly below the verdict.
 
-7. **Verdict.** Do this last, when the review is complete, and put it at the top of the file. The answer is `merge` or `no-merge`, nothing between them.
+7. **Write the review** in the form below, all sections except "Verdict". Then go through the list from step 2 and check that no item is lost.
+
+8. **Verdict.** Do this last, when the review is complete, and put it at the top of the file. The answer is `merge` or `no-merge`, nothing between them.
 
    Make one row for each step result: the highest severity that the step gave, the highest severity after your check (steps 4 and 5), the finding that decides it, and if this MR causes it. Then apply the rule:
 
@@ -33,9 +35,19 @@ The other sessions did not see each other. They found the same problem from diff
 
    A `missing` test level thus always gives `no-merge`, also when all the other steps are clean. Say it in the first sentence of the verdict: "Tests are missing at <levels>, and they are possible." A result of `test-coverage` without the table of levels is from an old version of the prompt: decide the levels yourself with its rule.
 
-   A problem that existed before the MR does not count, also when it is serious, except if the MR makes it worse. Many `minor` findings do not add up to a `major`. If you changed the severity of a step, the row says why, because that change can turn the verdict. Never change a severity to get a verdict that feels right: if the rule gives a wrong answer, keep the answer of the rule and write your objection below it.
+   **A step without a usable result makes the review incomplete, and you must be loud about it.** No finding is not the same as no problem. The verdict is then `no-merge`, with the reason "the review is not complete", and not because of a defect. The first lines of the file, above everything else, and the last lines in the session are:
 
-   For `no-merge`, list exactly what must change so that the verdict becomes `merge`. For `merge`, name the largest risk that stays. If a step has no result, its row says "no result", and the verdict says that it is provisional and which question nobody answered.
+   ```text
+   ⚠️ THE REVIEW IS NOT COMPLETE: <job>, <job> gave no usable result (<why>).
+   Nobody answered: <the question of each job>.
+   RUN AGAIN: grill-mr <number> <job> <job> verdict
+   ```
+
+   Then give the rest of the review as usual, and say which verdict the steps with a result would give.
+
+   A problem that existed before the MR does not count, also when it is serious, with two exceptions: the MR makes it worse, or the MR promises to solve it and does not. A promise is what the description or the task says clearly, not what a short title could mean. Many `minor` findings do not add up to a `major`. If you changed the severity of a step, the row says why, because that change can turn the verdict. Never change a severity to get a verdict that feels right: if the rule gives a wrong answer, keep the answer of the rule and write your objection below it.
+
+   For `no-merge`, list exactly what must change so that the verdict becomes `merge`. For `merge`, name the largest risk that stays. The row of a step without a usable result says **NO RESULT**.
 
    The verdict is advice. People decide and merge.
 
@@ -46,13 +58,18 @@ Save it as `step-results/verdict.md`. It replaces the general report format of t
 ```markdown
 # Review of !<number>: <title>
 
-Commit: <sha>. Based on: <jobs with a result>. Missing: <jobs without one, or "none">.
+<the warning block, if the review is not complete>
+
+Commit: <sha>. Based on: <jobs with a usable result>. Without: <the others, or "none">.
 
 ## Verdict: <merge / no-merge>
 Why, in two to four sentences. For no-merge: what must change. For merge: the largest risk that stays.
 
 | Step | Severity in the result | After the check | Decided by | Caused by this MR |
 | --- | --- | --- | --- | --- |
+
+### A person must check before the merge
+The open checks from step 6: what to do, and what result to expect.
 
 ## What the MR does
 What was wrong for the user, what changes, and if the MR reaches its goal. Include the history if it explains the MR.

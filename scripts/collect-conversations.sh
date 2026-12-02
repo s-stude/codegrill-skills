@@ -33,19 +33,28 @@ for iid in "$@"; do
 			(.notes[] | select(.system | not) | "@\(.author.username) \(.created_at[0:10]) note_\(.id): \(.body)\n")' <<< "$threads"
 	} > "$out"
 
-	# "<path in GitLab> <local name>" per image. A long MR has dozens of them, so they are downloaded in parallel
-	list=$(grep -oE '/uploads/[0-9a-f]{32}/[^) "]+\.(png|jpe?g|gif|webp)' "$out" | sort -u |
-		awk -F/ -v iid="$iid" '{ print $0, iid "-" substr($3, 1, 8) "-" $4 }' || true)
+	# A long MR has dozens of images, so they are downloaded in parallel. The local name has no part of the original one,
+	# because that can contain any character
+	list=$({ grep -oiE '/uploads/[0-9a-f]{32}/[^) "]+\.(png|jpe?g|gif|webp)' "$out" || true; } | sort -u)
 	images=0
+	unread=0
 	if [ -n "$list" ]; then
-		(cd "$DIR/past" && xargs -P 8 -n 2 bash -c 'glab api "projects/$PROJECT$1" > "$2" 2>/dev/null || rm -f "$2"' _ <<< "$list") || true
+		(cd "$DIR/past" && tr '\n' '\0' <<< "$list" | IID="$iid" xargs -0 -n 1 -P 8 bash -c '
+			[ -n "$1" ] || exit 0
+			hash="${1#/uploads/}"
+			file="$IID-${hash%%/*}.${1##*.}"
+			glab api "projects/$PROJECT$1" > "$file" 2>/dev/null || rm -f "$file"' _) || true
 
-		while read -r path image; do
+		while read -r path; do
+			hash="${path#/uploads/}"
+			hash="${hash%%/*}"
+			image="$iid-$hash.${path##*.}"
 			if [ -s "$DIR/past/$image" ]; then
-				sed -i.bak "s#($path)#($image)#g" "$out" && rm "$out.bak"
+				sed -i.bak "s#(/uploads/$hash/[^)]*)#($image)#g" "$out" && rm "$out.bak"
 				images=$((images + 1))
 			else
-				echo "!$iid: image $path could not be read" >&2
+				unread=$((unread + 1))
+				failed=1
 			fi
 		done <<< "$list"
 	fi
@@ -53,7 +62,8 @@ for iid in "$@"; do
 	expected=$(jq -r .user_notes_count <<< "$mr")
 	saved=$(jq -s '[.[][] | .notes[] | select(.system | not)] | length' <<< "$threads")
 	other=$({ grep -oE '/uploads/[0-9a-f]{32}/[^) "]+' "$out" || true; } | sort -u | wc -l | tr -d ' ')
-	echo "!$iid: $saved of $expected comments, $images images, $other other files (video, PDF) not downloaded -> $out"
+	echo "!$iid: $saved of $expected comments, $images images, $unread images could not be read, $((other - unread)) other files (video, PDF) not downloaded -> $out"
+	[ "$saved" = "$expected" ] || failed=1
 done
 
 exit $failed

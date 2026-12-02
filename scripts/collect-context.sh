@@ -2,68 +2,93 @@
 # Saves one snapshot of a GitLab MR for all jobs and prints its folder. Read only: it changes nothing in GitLab.
 set -euo pipefail
 
-IID="${1:-}"
-IID="${IID##*/merge_requests/}"
-IID="${IID%%[^0-9]*}"
-[ -n "$IID" ] || { echo "Usage: $0 <MR number or link>" >&2; exit 2; }
-
 if [ -z "${GITLAB_HOST:-}" ]; then
 	echo "GITLAB_HOST is not set: the scripts use gitlab.com. For another GitLab, set GITLAB_HOST to its host name." >&2
 fi
 export GITLAB_HOST="${GITLAB_HOST:-gitlab.com}"
 PROJECT="${GITLAB_PROJECT:?Set GITLAB_PROJECT to the URL-encoded path of the GitLab project, for example group%2Fproject}"
-MR="projects/$PROJECT/merge_requests/$IID"
+LINK="https://$GITLAB_HOST/${PROJECT//%2F//}/-/merge_requests/"
 
+# "160", "!160", or a link to an MR of this project. The same number in another project is another MR
+IID="${1:-}"
+case "$IID" in
+	"$LINK"*) IID="${IID#"$LINK"}"; IID="${IID%%[/?#]*}" ;;
+	!*) IID="${IID#!}" ;;
+esac
+[[ "$IID" =~ ^[0-9]+$ ]] || { echo "Usage: $0 <MR number or a link that starts with $LINK>" >&2; exit 2; }
+
+MR="projects/$PROJECT/merge_requests/$IID"
 cd "$(git rev-parse --show-toplevel)"
 DIR="tmp/grill-mr/$IID"
 mkdir -p "$DIR"
 echo '*' > tmp/grill-mr/.gitignore
 
-glab api "$MR" > "$DIR/mr.json"
-glab api --paginate "$MR/commits?per_page=100" | jq -r '.[] | "\(.short_id) \(.created_at[0:10]) \(.author_name) | \(.title)"' > "$DIR/commits.txt"
+# Collected aside and published at the end, so a failed run does not leave a mix of old and new files
+NEW="$(mktemp -d "tmp/grill-mr/.new-$IID-XXXXXX")"
+trap 'rm -rf "$NEW"' EXIT
+
+glab api "$MR" > "$NEW/mr.json"
+SHA=$(jq -r .sha "$NEW/mr.json")
+BASE=$(jq -r .diff_refs.base_sha "$NEW/mr.json")
+TARGET=$(jq -r .target_branch "$NEW/mr.json")
+TARGET_SHA=$(glab api "projects/$PROJECT/repository/branches/$(jq -rn --arg b "$TARGET" '$b | @uri')" | jq -r .commit.id)
+
+glab api --paginate "$MR/commits?per_page=100" | jq -r '.[] | "\(.short_id) \(.created_at[0:10]) \(.author_name) | \(.title)"' > "$NEW/commits.txt"
 glab api --paginate "$MR/notes?per_page=100&sort=asc&order_by=created_at" |
-	jq -r '.[] | select(.system | not) | "## @\(.author.username) \(.created_at[0:10])\(if .resolvable then (if .resolved then " (resolved)" else " (open)" end) else "" end)\n\n\(.body)\n"' > "$DIR/notes.md"
+	jq -r '.[] | select(.system | not) | "## @\(.author.username) \(.created_at[0:10])\(if .resolvable then (if .resolved then " (resolved)" else " (open)" end) else "" end)\n\n\(.body)\n"' > "$NEW/notes.md"
 
-SHA=$(jq -r .sha "$DIR/mr.json")
-BASE=$(jq -r .diff_refs.base_sha "$DIR/mr.json")
+have() { git cat-file -e "$1^{commit}" 2>/dev/null; }
+get() { have "$1" || GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10" git fetch -q origin "$2" 2>/dev/null || true; }
+get "$SHA" "refs/merge-requests/$IID/head"
+get "$TARGET_SHA" "refs/heads/$TARGET"
 
-if ! git cat-file -e "$SHA^{commit}" 2>/dev/null; then
-	GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10" git fetch -q origin "refs/merge-requests/$IID/head" 2>/dev/null || true
-fi
-
-if git cat-file -e "$SHA^{commit}" 2>/dev/null && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-	LOCAL="yes"
-	git diff "$BASE" "$SHA" > "$DIR/diff.patch"
-	git diff --name-only "$BASE" "$SHA" > "$DIR/files.txt"
+if have "$TARGET_SHA"; then
+	TARGET_LOCAL="yes"
 else
-	LOCAL="no: git could not fetch it, use diff.patch (GitLab can cut large files in it)"
-	glab api --paginate "$MR/diffs?per_page=100" > "$DIR/diffs.json"
-	jq -r '.[] | "--- a/\(.old_path)\n+++ b/\(.new_path)\n\(.diff)"' "$DIR/diffs.json" > "$DIR/diff.patch"
-	jq -r '.[].new_path' "$DIR/diffs.json" > "$DIR/files.txt"
-	rm "$DIR/diffs.json"
+	TARGET_LOCAL="NO, git could not fetch it. The newest local copy is $(git rev-parse -q --verify "origin/$TARGET" || echo none), so a statement about the target branch can be out of date"
 fi
 
-# Other open MRs that change the same files
-: > "$DIR/overlaps.txt"
-for other in $(glab api --paginate "projects/$PROJECT/merge_requests?state=opened&per_page=100" | jq -r '.[].iid'); do
-	[ "$other" = "$IID" ] && continue
-	if paths=$(glab api --paginate "projects/$PROJECT/merge_requests/$other/diffs?per_page=100" 2>/dev/null | jq -r '.[].new_path' 2>/dev/null); then
-		grep -Fxf "$DIR/files.txt" <<< "$paths" | sed "s/^/!$other /" >> "$DIR/overlaps.txt" || true
-	else
-		echo "!$other could not be read" >> "$DIR/overlaps.txt"
-	fi
-done
+if have "$SHA" && have "$BASE"; then
+	LOCAL="yes"
+	git diff "$BASE" "$SHA" > "$NEW/diff.patch"
+	git diff --name-only "$BASE" "$SHA" > "$NEW/files.txt"
+else
+	LOCAL="NO, git could not fetch it. Use diff.patch"
+	glab api --paginate "$MR/diffs?per_page=100" > "$NEW/diffs.json"
+	jq -r '.[] | "--- a/\(.old_path)\n+++ b/\(.new_path)\n\(.diff)"' "$NEW/diffs.json" > "$NEW/diff.patch"
+	jq -r '.[].new_path' "$NEW/diffs.json" > "$NEW/files.txt"
+	CUT=$(jq -r '.[] | select(.too_large or .collapsed) | .new_path' "$NEW/diffs.json" | tr '\n' ' ')
+	[ -z "$CUT" ] || LOCAL="$LOCAL. GitLab left out the diff of: $CUT"
+	rm "$NEW/diffs.json"
+fi
+
+if [ "$(glab api "$MR" | jq -r .sha)" != "$SHA" ]; then
+	echo "!$IID got a new commit while the data was collected. Nothing was changed, run it again" >&2
+	exit 4
+fi
 
 {
-	jq -r '"# !\(.iid): \(.title)\n\n- Link: \(.web_url)\n- Author: @\(.author.username), state: \(.state), draft: \(.draft)\n- Branch: \(.source_branch) -> \(.target_branch)\n- Merge status: \(.detailed_merge_status), pipeline: \(.head_pipeline.status // "none")\n- SHA: \(.sha)\n- Base: \(.diff_refs.base_sha)"' "$DIR/mr.json"
-	echo "- Commit is local: $LOCAL"
+	jq -r '"# !\(.iid): \(.title)\n\n- Link: \(.web_url)\n- Author: @\(.author.username), state: \(.state), draft: \(.draft)\n- Branch: \(.source_branch) -> \(.target_branch)\n- Merge status: \(.detailed_merge_status), pipeline: \(.head_pipeline.status // "none")\n- SHA: \(.sha)\n- Base: \(.diff_refs.base_sha) (what the MR is compared with)"' "$NEW/mr.json"
+	echo "- Target: $TARGET_SHA ($TARGET now)"
+	echo "- SHA and Base are local: $LOCAL"
+	echo "- Target is local: $TARGET_LOCAL"
 	echo "- Collected: $(date '+%Y-%m-%d %H:%M')"
 	echo
-	echo "Files here: diff.patch, files.txt ($(wc -l < "$DIR/files.txt" | tr -d ' ') changed), commits.txt, notes.md (comments), overlaps.txt (open MRs on the same files), mr.json"
+	echo "Files here: diff.patch, files.txt ($(wc -l < "$NEW/files.txt" | tr -d ' ') changed), commits.txt, notes.md (comments), mr.json"
 	echo
 	echo "## Description (written by the author, a claim to check)"
 	echo
-	jq -r '.description // "(empty)"' "$DIR/mr.json"
-} > "$DIR/context.md"
+	jq -r '.description // "(empty)"' "$NEW/mr.json"
+} > "$NEW/context.md"
 
+# Results of another commit must not mix with the new ones
+OLD_SHA=$(sed -n 's/^- SHA: //p' "$DIR/context.md" 2>/dev/null || true)
+if [ -n "$OLD_SHA" ] && [ "$OLD_SHA" != "$SHA" ]; then
+	OLD="$DIR/previous/${OLD_SHA:0:8}-$(date +%Y%m%d-%H%M%S)"
+	mkdir -p "$OLD"
+	find "$DIR" -mindepth 1 -maxdepth 1 ! -name previous -exec mv {} "$OLD/" \;
+	echo "The MR has a new commit. The results for ${OLD_SHA:0:8} are now in $OLD: run the jobs again" >&2
+fi
+
+mv "$NEW"/* "$DIR/"
 echo "$DIR"

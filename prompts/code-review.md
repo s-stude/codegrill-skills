@@ -9,7 +9,7 @@ Yours: the changed lines and their design. Not yours: failure scenarios (`bugs`)
 1. Read the goal in `context.md`, then the whole diff, then each changed file around the diff.
 2. In the agent instructions of the project (`AGENTS.md`, `CLAUDE.md`), find the docs that they make mandatory for the changed files, and read those sections. Most expensive mistakes here are broken project rules that general knowledge does not show.
 3. Check:
-   - **Goal:** does the diff do what the MR says, all of it, and nothing else?
+   - **Goal:** does the diff do what the MR says, all of it, and nothing else? If the MR promises something in its description or task and does not do it, that is `major` and counts as caused by this MR, also when the app had the problem before. Use what the text promises clearly, and do not read more into a short title.
    - **Owner:** is the fix at the cause, or at the top layer where the symptom shows? Are there other copies of the same logic that need the same change?
    - **Simplicity:** new state, cache, queue or mode that the task does not need; a helper that exists already.
    - **Contracts:** types, API, IPC, stored format, minimum versions, the texts in each language.
