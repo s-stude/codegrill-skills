@@ -16,7 +16,7 @@ This is analysis and ideas, not a list of commits.
    git log --follow --format='%h %ad %an | %s' --date=short "$SHA" -- <file>
    git log --all --format='%h %ad %an | %s' --date=short -S'<symbol>'
    git log --all --format='%h %ad %an | %s' --date=short -i -E --grep='<word>|<synonym>'
-   git merge-base --is-ancestor <commit> "$BASE" && echo "in the target branch"
+   git merge-base --is-ancestor <commit> "$TARGET" && echo "in the target branch"    # the Target commit of context.md, not the base
    glab api --paginate "projects/:id/merge_requests?state=all&per_page=100" > <context folder>/all-mrs.json
    jq -r '.[] | select("\(.title) \(.description)" | test("<word>|<synonym>"; "i")) | "!\(.iid) \(.state) \(.created_at[0:10]) @\(.author.username) \(.title)"' <context folder>/all-mrs.json
    ```

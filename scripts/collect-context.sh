@@ -18,6 +18,7 @@ esac
 [[ "$IID" =~ ^[0-9]+$ ]] || { echo "Usage: $0 <MR number or a link that starts with $LINK>" >&2; exit 2; }
 
 MR="projects/$PROJECT/merge_requests/$IID"
+SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
 cd "$(git rev-parse --show-toplevel)"
 DIR="tmp/grill-mr/$IID"
 mkdir -p "$DIR"
@@ -28,6 +29,13 @@ NEW="$(mktemp -d "tmp/grill-mr/.new-$IID-XXXXXX")"
 trap 'rm -rf "$NEW"' EXIT
 
 glab api "$MR" > "$NEW/mr.json"
+# All that a result depends on. If it changes, the old results are not valid any more
+identity() { jq -c '[.sha, .target_branch, .diff_refs, .title, .description]'; }
+IDENTITY=$(identity < "$NEW/mr.json")
+jq -e '.sha != null and .diff_refs.base_sha != null and .diff_refs.head_sha == .sha' "$NEW/mr.json" > /dev/null || {
+	echo "GitLab has not finished preparing the diff of !$IID. Nothing was changed, run it again in a minute" >&2
+	exit 5
+}
 SHA=$(jq -r .sha "$NEW/mr.json")
 BASE=$(jq -r .diff_refs.base_sha "$NEW/mr.json")
 TARGET=$(jq -r .target_branch "$NEW/mr.json")
@@ -62,8 +70,8 @@ else
 	rm "$NEW/diffs.json"
 fi
 
-if [ "$(glab api "$MR" | jq -r .sha)" != "$SHA" ]; then
-	echo "!$IID got a new commit while the data was collected. Nothing was changed, run it again" >&2
+if [ "$(glab api "$MR" | identity)" != "$IDENTITY" ]; then
+	echo "!$IID was changed while the data was collected. Nothing was changed here, run it again" >&2
 	exit 4
 fi
 
@@ -81,13 +89,24 @@ fi
 	jq -r '.description // "(empty)"' "$NEW/mr.json"
 } > "$NEW/context.md"
 
-# Results of another commit must not mix with the new ones
-OLD_SHA=$(sed -n 's/^- SHA: //p' "$DIR/context.md" 2>/dev/null || true)
-if [ -n "$OLD_SHA" ] && [ "$OLD_SHA" != "$SHA" ]; then
-	OLD="$DIR/previous/${OLD_SHA:0:8}-$(date +%Y%m%d-%H%M%S)"
+printf '%s %s\n' "$IDENTITY" "$TARGET_SHA" | shasum -a 256 | cut -d' ' -f1 > "$NEW/snapshot-id.txt"
+
+# Results of another state of the MR or of the target branch must not mix with the new ones
+if [ -e "$DIR/context.md" ] && ! cmp -s "$NEW/snapshot-id.txt" "$DIR/snapshot-id.txt"; then
+	old=$("$BASH" "$SCRIPTS/open-sessions.sh" "$DIR")
+	if [ -n "$old" ]; then
+		echo "!$IID or its target branch changed, and these sessions still use the old data. Nothing was changed here." >&2
+		echo "Ask the user if they can be closed, then close them and run this again:" >&2
+		while read -r id job status; do
+			echo "  agtermctl session close --undoable --target $id    # $job, $status, agterm://session/$id" >&2
+		done <<< "$old"
+		exit 6
+	fi
+
+	OLD="$DIR/previous/$(date +%Y%m%d-%H%M%S)-$(sed -n 's/^- SHA: \(........\).*/\1/p' "$DIR/context.md")"
 	mkdir -p "$OLD"
 	find "$DIR" -mindepth 1 -maxdepth 1 ! -name previous -exec mv {} "$OLD/" \;
-	echo "The MR has a new commit. The results for ${OLD_SHA:0:8} are now in $OLD: run the jobs again" >&2
+	echo "The MR or its target branch changed. The old results are now in $OLD: run all the jobs again" >&2
 fi
 
 mv "$NEW"/* "$DIR/"

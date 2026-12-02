@@ -39,7 +39,13 @@ Input: an MR number or link. If there is no MR yet, say that this skill needs on
 
    The script writes a brief (paths and question), and starts Claude with it. Check in `agtermctl tree --json` that each new session runs `claude`, then give the user a link to each one (`agterm://session/<id>`). If you do the same research here, the user pays twice and gets two versions of the answer.
 
-   Exit code 6 means that the same job still works in another session. Give the user that link and do not start a second one.
+   Each job has one open session. Exit code 6 means that an older session of this job is still open, also a finished one, which could later write over the new result. Before a second run, list the old sessions once for all the jobs that you want to start:
+
+   ```bash
+   bash .agents/skills/grill-mr/scripts/open-sessions.sh tmp/grill-mr/160 history docs verdict    # no names: all jobs
+   ```
+
+   Show them to the user with their links and ask if you can close them. Close them only after a yes, with `agtermctl session close --undoable --target <id>`, because a conversation in them is lost. If the user wants to keep one, do not run that job again: they can ask the open session to do more.
 
    Outside agterm, the script stops with exit code 3 and prints a command. Give it to the user: it starts the same Claude with the same prompt in another terminal.
 
@@ -64,9 +70,9 @@ Everything about one MR is in `tmp/grill-mr/<mr-number>/`:
 | `steps/<job>-brief.md` | what the companion was asked to do: the paths and the user's question |
 | `step-results/<job>.md` | the answer of the job |
 | `step-results/verdict.md` | the review of the MR, from all the results |
-| `previous/` | older results: of a job that ran again, or all files of an older commit |
+| `previous/` | older results: of a job that ran again, or all files of an older round |
 
-When the MR gets a new commit, `collect-context.sh` moves everything of the old commit to `previous/`, and all the jobs must run again. For a second run on the same commit, collect again only if the description or the comments changed.
+One snapshot is one round of the review. To run a job again in the same round, skip step 1 and use the folder that is there. Collect again when the MR may have changed. If the commit, the base, the target branch or the text of the MR changed, `collect-context.sh` moves everything to `previous/`, and all the jobs must run again. It stops with exit code 6 while sessions of the old round are open: ask the user and close them in the same way.
 
 ## Never change the MR
 

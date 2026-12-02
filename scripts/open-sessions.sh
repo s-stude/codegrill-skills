@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Lists the open companion sessions of an MR: "<session id> <job> <status>". Also the finished ones, because they can still write their result.
+set -euo pipefail
+
+DIR="${1:-}"
+[ -n "$DIR" ] || { echo "Usage: $0 <context folder> [job...]" >&2; exit 2; }
+shift
+[ "${AGTERM_ENABLED:-}" = 1 ] || exit 0
+
+SKILL="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(git rev-parse --show-toplevel)"
+[ $# -gt 0 ] || set -- $(cd "$SKILL/prompts" && ls | sed 's/\.md$//')
+
+windows=$(agtermctl window list --json --socket "$AGTERM_SOCKET" | jq -r '[.. | objects | select(.open? == true) | .id] | unique | .[]')
+for window in $windows; do
+	tree=$(agtermctl tree --json --socket "$AGTERM_SOCKET" --window "$window")
+	for job in "$@"; do
+		# The folder of the worktree too: another worktree can review an MR with the same number
+		jq -r --arg name "$(basename "$DIR") $job" --arg root "$ROOT" --arg job "$job" \
+			'.. | objects | select(.name? == $name and .cwd? == $root) | "\(.id) \($job) \(.status // "open")"' <<< "$tree"
+	done
+done

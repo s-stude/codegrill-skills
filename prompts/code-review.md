@@ -14,6 +14,6 @@ Yours: the changed lines and their design. Not yours: failure scenarios (`bugs`)
    - **Simplicity:** new state, cache, queue or mode that the task does not need; a helper that exists already.
    - **Contracts:** types, API, IPC, stored format, minimum versions, the texts in each language.
    - **Safety:** rights are checked on the server, no secrets, customer data or internal addresses in shipped code.
-4. Run lint and typecheck on the changed packages only if the commit is checked out, and compare with the base.
+4. Run lint and typecheck on the changed packages only if the commit is checked out, and compare with the target commit of `context.md`, because the project compares with the fresh target branch.
 
 Do not report taste, or formatting that the linter owns. For each finding, say what becomes worse if nobody fixes it. If you cannot, delete the finding.

@@ -21,11 +21,14 @@ if [ "$JOB" = verdict ] && [ -z "$(find "$DIR/steps" "$DIR/step-results" -name '
 fi
 
 NAME="$(basename "$DIR") $JOB"
-if [ "${AGTERM_ENABLED:-}" = 1 ]; then
-	# Two sessions that write the same result would mix two runs
-	running=$(agtermctl tree --json --socket "$AGTERM_SOCKET" --window "$AGTERM_WINDOW_ID" |
-		jq -r --arg name "$NAME" '[.. | objects | select(.name? == $name and .status? == "active") | .id] | first // empty')
-	[ -z "$running" ] || { echo "\"$NAME\" still works: agterm://session/$running. Wait for it or close it first" >&2; exit 6; }
+# One open session for each job: an old one, also a finished one, can still write the same result file
+old=$("$BASH" "$SKILL/scripts/open-sessions.sh" "$DIR" "$JOB")
+if [ -n "$old" ]; then
+	echo "\"$NAME\" has an open session. Ask the user if it can be closed, then close it and run this again:" >&2
+	while read -r id _ status; do
+		echo "  agtermctl session close --undoable --target $id    # $status, agterm://session/$id" >&2
+	done <<< "$old"
+	exit 6
 fi
 
 # The result of an earlier run is kept, but it must not look like the result of this one

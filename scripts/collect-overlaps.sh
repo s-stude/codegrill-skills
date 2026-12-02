@@ -31,7 +31,9 @@ for other in $open; do
 	fi
 done
 
-[ -s "$OUT" ] || echo "No other open MR changes the same files." >> "$OUT"
+if [ ! -s "$OUT" ]; then
+	if [ -z "$unread" ]; then echo "No other open MR changes the same files."; else echo "No overlaps in the MRs that were read."; fi >> "$OUT"
+fi
 echo "Checked $checked open MRs.${unread:+ INCOMPLETE, could not read:$unread}" >> "$OUT"
 cat "$OUT"
 [ -z "$unread" ]
