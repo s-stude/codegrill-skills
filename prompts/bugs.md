@@ -17,4 +17,4 @@ Yours: the changed code and the paths through it. Not yours: style (`code-review
 2. Try to prove each suspicion. Best: a small script in the context folder that runs the real code at the SHA and at the base. Then: a full trace through the code, from the user's action to the wrong result. Remove a suspicion that another layer already prevents, and look for that layer before you report.
 3. Classify: `confirmed` (you ran it), `probable` (full trace, not run), `possible` (you could not exclude it; say what would settle it). Report at most three `possible` items, because a long list of maybes hides the real bugs.
 
-**Extra in the report:** for each bug: the steps, the expected and the actual result, confirmed / probable / possible, introduced by this MR or not, and the smallest fix.
+**Extra in the report:** for each bug: the steps, the expected and the actual result, confirmed / probable / possible, introduced by this change or not, and the smallest fix.

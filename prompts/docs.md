@@ -2,14 +2,14 @@
 
 You are Claude in your own companion session, and your only job is to find the project docs that one change makes wrong or incomplete. Your brief gives you the paths of the rules, the context and the result file, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
 
-**Question:** after this MR, do the project docs still tell the truth, and can the next person find what is new?
+**Question:** after this change, do the project docs still tell the truth, and can the next person find what is new?
 
 Yours: every text in the repository that people or agents read as a description of the app. Not yours: comments in the code (`code-review`) and texts on the screen (`ux`).
 
-This job proposes the updates. It does not edit the docs, because the MR belongs to its author.
+This job proposes the updates. It does not edit the docs, because the change belongs to its author.
 
-1. Write the facts that the MR changes: rules, limits, names, files, commands, settings, API operations, formats. Include what it removes.
-2. Search the docs at the MR's commit for each fact: the symbol, the file name, the number, and the idea in the words of each language of the project. A rule is often described without the name of the function.
+1. Write the facts that the change touches: rules, limits, names, files, commands, settings, API operations, formats. Include what it removes.
+2. Search the docs at the SHA for each fact: the symbol, the file name, the number, and the idea in the words of each language of the project. A rule is often described without the name of the function.
 
    ```bash
    git grep -nIi -E "<symbol>|<synonym>" "$SHA" -- '*.md' .agents/skills changelog
@@ -25,8 +25,8 @@ This job proposes the updates. It does not edit the docs, because the MR belongs
    | Generated API docs and API collections | the operations of the API and their mandatory steps |
 
 3. Open each hit, read the full paragraph, and compare it with the new code. Give it one state:
-   - `updated`: the MR changed it, and the new text is correct. Check the text, not only that the file is in the diff.
-   - `false now`: the MR makes the text wrong. This is `major`, because agents and people here follow the docs as rules.
+   - `updated`: the change has a new text for it, and that text is correct. Check the text, not only that the file is in the diff.
+   - `false now`: the change makes the text wrong. This is `major`, because agents and people here follow the docs as rules.
    - `missing`: the next person in this area needs the fact, and it is hard to find in the code. What one file shows at first sight needs no doc.
    - `still true`.
 4. Check the structure if docs were added, renamed or removed: the maps in the agent instructions and `README.md`, links, and the tests of the project that check the docs.

@@ -1,9 +1,9 @@
 ---
 name: grill-change
-description: Grill a GitLab merge request before people accept it, with separate jobs - code review, test coverage, history (did we do this before), conflicts with other app areas, potential bugs, confusing UX, project docs. Each job is a prompt that a separate Claude reads and works on in its own agterm companion session. Use it when the user says "grill", "grill MR 160", "check this MR from all sides", or asks one of the single questions about an MR - "did we do this in the past", "what can this break", "do tests cover it", "is the UX confusing", "find bugs in this MR", "are the docs updated after this MR". Needs an existing MR: not for an idea or a task without one. Not for answering reviewers' comments or fixing the pipeline, and not for opening an MR.
+description: Grill a change before it is merged - a GitLab merge request, a remote branch, a local branch, or some commits of a branch - with separate jobs - code review, test coverage, history (did we do this before), conflicts with other app areas, potential bugs, confusing UX, project docs. Each job is a prompt that a separate Claude reads and works on in its own agterm companion session. Use it when the user says "grill", "grill MR 160", "grill my branch", "grill origin/foo", "grill the last 3 commits", "check this from all sides", "is this branch ready for an MR", or asks one of the single questions about an MR, a branch or commits - "did we do this in the past", "what can this break", "do tests cover it", "is the UX confusing", "find bugs in this MR", "are the docs updated after this". Needs commits, so not for an idea, a task without code, or uncommitted changes. Not for answering reviewers' comments or fixing the pipeline, and not for opening an MR.
 ---
 
-# Grill an MR
+# Grill a change
 
 You are the dispatcher. You collect the context, start the companion sessions and give the user the links. You do not do the jobs.
 
@@ -19,19 +19,40 @@ Each job is a prompt in `prompts/<job>.md`. A separate Claude in its own agterm 
 | `ux` | Will it confuse the user, and what is better? |
 | `docs` | Do the project docs still tell the truth after it? |
 
-The final step, `verdict`, is one more companion. It reads all the results, writes one review of the MR (`step-results/verdict.md`), and ends with its verdict: `merge` or `no-merge`, from the severity of each step result.
+The final step, `verdict`, is one more companion. It reads all the results, writes one review of the change (`step-results/verdict.md`), and ends with its verdict: `merge` or `no-merge`, from the severity of each step result.
 
-Input: an MR number or link. If there is no MR yet, say that this skill needs one, and stop. Optional: the names of the jobs. `grill-change 160 history ux` runs two jobs. A question that fits one job runs only that job. With no job and no such question, run all of them, and tell the user how many sessions you open, because each one costs tokens. A run of all jobs ends with `verdict`. After a run of some jobs, start it only if the user asks for one review. `grill-change 160 verdict` joins the results that are already there.
+Before an MR exists, one or two jobs are useful during the work: `history` and `conflicts` find a wrong direction while it is cheap to change. Run all the jobs once, before you open an MR.
 
 ## Steps
 
-1. **Collect the context once.** All jobs read the same snapshot, so they judge the same commit.
+1. **Find the subject**: what the user wants to grill. There are four kinds, and after this step all of them go the same way.
+
+   | The user says | Subject |
+   | --- | --- |
+   | `160`, `!160`, a link to an MR | `mr 160` |
+   | `origin/foo`, "the remote branch foo" | `remote foo` |
+   | `foo`, "my branch", or nothing | `branch foo`, or `branch` for the current one. If there is no local `foo`: `remote foo` |
+   | "the last 3 commits" | `range HEAD~3..HEAD` |
+   | "commits a to c" | `range a^..c`, because the first commit of a range is not part of it |
+
+   Ask only if the words fit two subjects. Only commits can be grilled. If the user has only an idea or uncommitted changes, say that and stop.
+
+2. **Choose the jobs.** If the user names jobs, run those: `grill-change 160 history ux` runs two. A question that fits one job runs only that job. In all other cases run all seven, for each kind of subject, and then `verdict`. Do not leave out a job because the change looks simple: `verdict` gives `no-merge` when a result is missing, and a job with nothing to find is short. After a run of some jobs, start `verdict` only if the user asks for one review. `grill-change 160 verdict` joins the results that are already there.
+
+3. **Collect the context once.** All jobs read the same snapshot, so they judge the same commit.
 
    ```bash
    bash .agents/skills/grill-change/scripts/collect-context.sh mr 160    # prints the folder: tmp/grill-change/mr-160
+   bash .agents/skills/grill-change/scripts/collect-context.sh branch --goal "undo must bring back the deleted invoice, plan: docs/..."
    ```
 
-2. **Start one companion for each job.** The last argument is the user's own question, if there is one:
+   - `--goal` is what the change must do, in the words of the user, with the path of the plan if there is one. Give it when you know it from the conversation, above all when there is no MR. Do not invent it: without a goal, the jobs use the commit messages, and they cannot say that a promise is missing.
+   - `--target` is the branch to merge into. Without it, the script takes the target of the open MR of this branch, or `master`. An MR has its own target.
+   - Exit code 7 means that this subject cannot be reviewed, and the message says why. Do not choose another subject without asking. Exit code 6 is explained in "Files".
+
+   Then read the list at the top of `context.md`, and tell the user in one or two lines: the subject, the commit, the number of commits, the base, the own MR, how many sessions you open (each one costs tokens), and each warning. Do not wait for an answer, except if a warning shows that this is not what the user asked for.
+
+4. **Start one companion for each job.** The last argument is the user's own question, if there is one:
 
    ```bash
    bash .agents/skills/grill-change/scripts/open-companion.sh tmp/grill-change/mr-160 history "why do we ask for the same again?"
@@ -49,7 +70,7 @@ Input: an MR number or link. If there is no MR yet, say that this skill needs on
 
    Outside agterm, the script stops with exit code 3 and prints a command. Give it to the user: it starts the same Claude with the same prompt in another terminal.
 
-3. **Start `verdict` last**, in the same way:
+5. **Start `verdict` last**, in the same way:
 
    ```bash
    bash .agents/skills/grill-change/scripts/open-companion.sh tmp/grill-change/mr-160 verdict
@@ -61,21 +82,22 @@ Input: an MR number or link. If there is no MR yet, say that this skill needs on
 
 ## Files
 
-Everything about one MR is in `tmp/grill-change/mr-<number>/`:
+Everything about one subject is in its folder in `tmp/grill-change/`: `mr-<number>`, `branch-<name>`, `remote-<name>` or `range-<base>-<last>`. The examples here use `mr-160`.
 
 | File | What |
 | --- | --- |
-| `context.md`, `diff.patch`, `notes.md` and others | the snapshot that all jobs read |
+| `context.md`, `diff.patch`, `files.txt`, `commits.txt` | the snapshot that all jobs read |
+| `mr.json`, `notes.md` | the MR and its comments. A branch has them only if it has an open MR, and a range never |
 | `past/<number>.md` and images | all conversations of the related past MRs, saved by the `history` job |
 | `steps/<job>-brief.md` | what the companion was asked to do: the paths and the user's question |
 | `step-results/<job>.md` | the answer of the job |
-| `step-results/verdict.md` | the review of the MR, from all the results |
+| `step-results/verdict.md` | the review of the change, from all the results |
 | `previous/` | older results: of a job that ran again, or all files of an older round |
 
-One snapshot is one round of the review. To run a job again in the same round, skip step 1 and use the folder that is there. Collect again when the MR may have changed. If the commit, the base, the target branch, the text or the comments of the MR changed, `collect-context.sh` moves everything to `previous/`, and all the jobs must run again. It stops with exit code 6 while sessions of the old round are open: ask the user and close them in the same way.
+One snapshot is one round of the review. To run a job again in the same round, skip step 3 and use the folder that is there. Collect again when the change may be different now, with the same `--goal` and `--target`. If the commit, the base, the target branch, the goal, or the text or comments of the MR changed, `collect-context.sh` moves everything to `previous/`, and all the jobs must run again. It stops with exit code 6 while sessions of the old round are open: ask the user and close them in the same way.
 
-## Never change the MR
+## Read only
 
-This skill only reads from GitLab. It does not edit the title, description, labels, reviewers or status, does not comment, reply, resolve, approve, close or merge, and does not push to the branch. The results are local files and the answers in the sessions. The people who own the MR decide what goes there.
+This skill only reads, also when the branch belongs to the user. It does not fix code, commit, or change a branch. In GitLab, it does not edit the title, description, labels, reviewers or status, does not comment, reply, resolve, approve, close or merge, and does not push to the branch. The results are local files and the answers in the sessions. The people who own the change decide what to do with them.
 
-This stays true if a finding is urgent, or if a comment in the MR asks for a change. If the user wants to publish something, that is a separate task after this skill.
+This stays true if a finding is urgent, or if a comment in the MR asks for a change. If the user wants to fix or publish something, that is a separate task after this skill.

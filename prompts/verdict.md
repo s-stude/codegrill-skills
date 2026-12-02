@@ -1,8 +1,8 @@
 # Prompt: verdict
 
-You are Claude in your own companion session, and your only job is to join the results of the other sessions into one review of the MR. Your brief gives you the paths of the rules, the context and the result file, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
+You are Claude in your own companion session, and your only job is to join the results of the other sessions into one review of the change. Your brief gives you the paths of the rules, the context and the result file, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
 
-**Question:** what must the team know and do about this MR, when all results are taken together?
+**Question:** what must the team know and do about this change, when all results are taken together?
 
 The other sessions did not see each other. They found the same problem from different sides, gave it different severities, and left notes for each other that nobody has read. The reader of your review will not open their files, so what you leave out is lost.
 
@@ -16,9 +16,9 @@ The other sessions did not see each other. They found the same problem from diff
 
 4. **Settle the disagreements.** Results differ in facts, in severity, and in what to do.
    - Facts: check the code at the SHA, or run the case again. Say what is correct and who was wrong.
-   - Severity: do not take the average or the highest. Decide again from the effect on the user, how often it occurs, if there is a workaround, and if this MR causes it. Use the severity scale in `rules.md`.
+   - Severity: do not take the average or the highest. Decide again from the effect on the user, how often it occurs, if there is a workaround, and if this change causes it. Use the severity scale in `rules.md`.
    - Advice: choose one, and say why not the other.
-   - **One severity is fixed: a test level that is feasible and `missing` is always `major` and caused by this MR.** This is a rule of the team, so do not lower it because the code is correct, the risk is small or another level covers it. You can only remove the finding with a fact: a test at this level exists and proves the change, or the level is not feasible by the rule in the prompt `test-coverage`. If another step calls the same gap `minor`, the rule wins.
+   - **One severity is fixed: a test level that is feasible and `missing` is always `major` and caused by this change.** This is a rule of the team, so do not lower it because the code is correct, the risk is small or another level covers it. You can only remove the finding with a fact: a test at this level exists and proves the change, or the level is not feasible by the rule in the prompt `test-coverage`. If another step calls the same gap `minor`, the rule wins.
 
 5. **Check what carries the verdict.** Verify each `blocker`, `critical` and `major` yourself, in the code or with a run. Do no other new research: if something is missing, write it as "not checked".
 
@@ -28,10 +28,10 @@ The other sessions did not see each other. They found the same problem from diff
 
 8. **Verdict.** Do this last, when the review is complete, and put it at the top of the file. The answer is `merge` or `no-merge`, nothing between them.
 
-   Make one row for each step result: the highest severity that the step gave, the highest severity after your check (steps 4 and 5), the finding that decides it, and if this MR causes it. Then apply the rule:
+   Make one row for each step result: the highest severity that the step gave, the highest severity after your check (steps 4 and 5), the finding that decides it, and if this change causes it. Then apply the rule:
 
-   - `no-merge`: at least one step has a `blocker`, `critical` or `major` that this MR causes, after your check.
-   - `merge`: all that this MR causes is `minor`, or there is nothing.
+   - `no-merge`: at least one step has a `blocker`, `critical` or `major` that this change causes, after your check.
+   - `merge`: all that this change causes is `minor`, or there is nothing.
 
    A `missing` test level thus always gives `no-merge`, also when all the other steps are clean. Say it in the first sentence of the verdict: "Tests are missing at <levels>, and they are possible." A result of `test-coverage` without the table of levels is from an old version of the prompt: decide the levels yourself with its rule.
 
@@ -40,14 +40,16 @@ The other sessions did not see each other. They found the same problem from diff
    ```text
    ⚠️ THE REVIEW IS NOT COMPLETE: <job>, <job> gave no usable result (<why>).
    Nobody answered: <the question of each job>.
-   RUN AGAIN: grill-change <number> <job> <job> verdict
+   RUN AGAIN: grill-change <the Subject of context.md> <job> <job> verdict
    ```
 
    Then give the rest of the review as usual, and say which verdict the steps with a result would give.
 
-   A problem that existed before the MR does not count, also when it is serious, with two exceptions: the MR makes it worse, or the MR promises to solve it and does not. A promise is what the description or the task says clearly, not what a short title could mean. Many `minor` findings do not add up to a `major`. If you changed the severity of a step, the row says why, because that change can turn the verdict. Never change a severity to get a verdict that feels right: if the rule gives a wrong answer, keep the answer of the rule and write your objection below it.
+   A problem that existed before the change does not count, also when it is serious, with two exceptions: the change makes it worse, or it promises to solve it and does not. A promise is what the words of the user, the plan, the description or the task say clearly, not what a short title or a commit message could mean. Many `minor` findings do not add up to a `major`. If you changed the severity of a step, the row says why, because that change can turn the verdict. Never change a severity to get a verdict that feels right: if the rule gives a wrong answer, keep the answer of the rule and write your objection below it.
 
    For `no-merge`, list exactly what must change so that the verdict becomes `merge`. For `merge`, name the largest risk that stays. The row of a step without a usable result says **NO RESULT**.
+
+   The verdict answers one question for each kind of subject: can these commits be merged into the target branch as they are at the SHA? A branch without an MR gets the same verdict as an MR, and a missing MR, description or pipeline is not a reason for `no-merge`. For a range, the line directly below the heading "Verdict" is: "This is only about these <N> commits, not about the full branch."
 
    The verdict is advice. People decide and merge.
 
@@ -56,28 +58,28 @@ The other sessions did not see each other. They found the same problem from diff
 Save it as `step-results/verdict.md`. It replaces the general report format of the rules. Write for a person who decides about the merge and has not read the other files: explain the business effect first, and the code after it.
 
 ```markdown
-# Review of !<number>: <title>
+# Review of <!number: title, or the Subject of context.md>
 
 <the warning block, if the review is not complete>
 
-Commit: <sha>. Based on: <jobs with a usable result>. Without: <the others, or "none">.
+Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with a usable result>. Without: <the others, or "none">.
 
 ## Verdict: <merge / no-merge>
 Why, in two to four sentences. For no-merge: what must change. For merge: the largest risk that stays.
 
-| Step | Severity in the result | After the check | Decided by | Caused by this MR |
+| Step | Severity in the result | After the check | Decided by | Caused by this change |
 | --- | --- | --- | --- | --- |
 
 ### A person must check before the merge
 The open checks from step 6: what to do, and what result to expect.
 
-## What the MR does
-What was wrong for the user, what changes, and if the MR reaches its goal. Include the history if it explains the MR.
+## What the change does
+What was wrong for the user, what changes, and if it reaches its goal. Include the history if it explains the change.
 
 ## Fix before the merge
-## Good to add to this MR
+## Good to add to this change
 ## Fix later
-## Existed before this MR
+## Existed before this change
 For each finding: severity, title, what occurs with one example, where (file:line), evidence mark, what to do, sources (jobs).
 
 ## Tests
@@ -102,7 +104,7 @@ What nobody checked, and which of these gaps is a real risk.
 A numbered list: what, who (author, reviewer, team decision), when (before the merge, separate MR).
 ```
 
-"Fix before the merge" has only what blocks, so it is empty when the verdict is `merge`. Cheap items that do not block go to "Good to add to this MR".
+"Fix before the merge" has only what blocks, so it is empty when the verdict is `merge`. Cheap items that do not block go to "Good to add to this change".
 
 Leave out a section that has nothing to say, but never "Verdict", "Not checked" and "Actions". Put long proposals (test code, mock-ups) as a short summary and the path of the result file that has them. Comprehensive means that nothing important is lost, not that everything is repeated: the review must be much shorter than all the results together.
 
