@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lists the open companion sessions of an MR: "<session id> <job> <status>". Also the finished ones, because they can still write their result.
+# Lists the open companion sessions of one review: "<session id> <job> <status>". Also the finished ones, because they can still write their result.
 set -euo pipefail
 
 DIR="${1:-}"
@@ -15,7 +15,7 @@ windows=$(agtermctl window list --json --socket "$AGTERM_SOCKET" | jq -r '[.. | 
 for window in $windows; do
 	tree=$(agtermctl tree --json --socket "$AGTERM_SOCKET" --window "$window")
 	for job in "$@"; do
-		# The folder of the worktree too: another worktree can review an MR with the same number
+		# The folder of the worktree too: another worktree can review a subject with the same name
 		jq -r --arg name "$(basename "$DIR") $job" --arg root "$ROOT" --arg job "$job" \
 			'.. | objects | select(.name? == $name and .cwd? == $root) | "\(.id) \($job) \(.status // "open")"' <<< "$tree"
 	done

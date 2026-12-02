@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Saves one snapshot of a GitLab MR for all jobs and prints its folder. Read only: it changes nothing in GitLab.
+# Saves one snapshot of a change for all jobs and prints its folder. Read only: it changes nothing in GitLab, and in git it only fetches.
 set -euo pipefail
 
 if [ -z "${GITLAB_HOST:-}" ]; then
@@ -8,94 +8,268 @@ fi
 export GITLAB_HOST="${GITLAB_HOST:-gitlab.com}"
 PROJECT="${GITLAB_PROJECT:?Set GITLAB_PROJECT to the URL-encoded path of the GitLab project, for example group%2Fproject}"
 LINK="https://$GITLAB_HOST/${PROJECT//%2F//}/-/merge_requests/"
+MRS="projects/$PROJECT/merge_requests"
 
-# "160", "!160", or a link to an MR of this project. The same number in another project is another MR
-IID="${1:-}"
-case "$IID" in
-	"$LINK"*) IID="${IID#"$LINK"}"; IID="${IID%%[/?#]*}" ;;
-	!*) IID="${IID#!}" ;;
-esac
-[[ "$IID" =~ ^[0-9]+$ ]] || { echo "Usage: $0 <MR number or a link that starts with $LINK>" >&2; exit 2; }
+usage() {
+	cat >&2 <<USAGE
+Usage: $0 <subject> [--target <branch to merge into>] [--goal <the purpose in the words of the user>]
+Subjects:
+  mr <number or a link that starts with $LINK>
+  remote <branch in origin>
+  branch [local branch, the current one by default]
+  range <commit before the first one>..<last commit>
+USAGE
+	exit 2
+}
+stop() { echo "$1" >&2; exit "${2:-7}"; }
 
-MR="projects/$PROJECT/merge_requests/$IID"
+KIND="${1:-}"; VALUE=""; TARGET=""; GOAL=""
+[ $# -eq 0 ] || shift
+case "${1:-}" in ""|--*) ;; *) VALUE="$1"; shift ;; esac
+while [ $# -gt 0 ]; do
+	[ $# -ge 2 ] && [ -n "$2" ] || usage
+	case "$1" in
+		--target) TARGET="${2#origin/}" ;;
+		--goal) GOAL="$2" ;;
+		*) usage ;;
+	esac
+	shift 2
+done
+
 SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
 cd "$(git rev-parse --show-toplevel)"
-DIR="tmp/grill-change/mr-$IID"
-mkdir -p "$DIR"
+mkdir -p tmp/grill-change
 echo '*' > tmp/grill-change/.gitignore
 
 # Collected aside and published at the end, so a failed run does not leave a mix of old and new files
-NEW="$(mktemp -d "tmp/grill-change/.new-$IID-XXXXXX")"
+NEW="$(mktemp -d "tmp/grill-change/.new-XXXXXX")"
 trap 'rm -rf "$NEW"' EXIT
 
-glab api "$MR" > "$NEW/mr.json"
+WARNINGS=""
+warn() { WARNINGS="$WARNINGS- Warning: $1"$'\n'; }
+uri() { jq -rn --arg value "$1" '$value | @uri'; }
+commit_of() { git rev-parse -q --verify "$1^{commit}"; }
+have() { git cat-file -e "$1^{commit}" 2>/dev/null; }
+fetch() { GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10" git fetch -q --no-tags origin "$1" 2>/dev/null; }
+api_head() { glab api "projects/$PROJECT/repository/branches/$(uri "$1")" 2>/dev/null | jq -er .commit.id; }
+# Prints the present commit of a branch in origin. Git often has no SSH key here while the GitLab API works:
+# then the commit can still be local from an earlier fetch
+origin_head() {
+	local sha
+	if fetch "+refs/heads/$1:refs/remotes/origin/$1"; then commit_of "refs/remotes/origin/$1"; return; fi
+	sha=$(api_head "$1") && have "$sha" && echo "$sha"
+}
 # All that a result depends on. If it changes, the old results are not valid any more
 identity() { jq -c '[.sha, .target_branch, .diff_refs, .title, .description]'; }
-IDENTITY=$(identity < "$NEW/mr.json")
-jq -e '.sha != null and .diff_refs.base_sha != null and .diff_refs.head_sha == .sha' "$NEW/mr.json" > /dev/null || {
-	echo "GitLab has not finished preparing the diff of !$IID. Nothing was changed, run it again in a minute" >&2
-	exit 5
+
+IID=""    # the MR whose text and comments belong to the subject
+MR_IDENTITY=""
+save_mr() {
+	glab api "$MRS/$1" > "$NEW/mr.json" &&
+		glab api --paginate "$MRS/$1/notes?per_page=100&sort=asc&order_by=created_at" > "$NEW/notes.json" &&
+		jq -r '.[] | select(.system | not) | "## @\(.author.username) \(.created_at[0:10])\(if .resolvable then (if .resolved then " (resolved)" else " (open)" end) else "" end)\n\n\(.body)\n"' "$NEW/notes.json" > "$NEW/notes.md" &&
+		MR_IDENTITY=$(identity < "$NEW/mr.json") && rm "$NEW/notes.json" && IID="$1"
 }
-SHA=$(jq -r .sha "$NEW/mr.json")
-BASE=$(jq -r .diff_refs.base_sha "$NEW/mr.json")
-TARGET=$(jq -r .target_branch "$NEW/mr.json")
-TARGET_SHA=$(glab api "projects/$PROJECT/repository/branches/$(jq -rn --arg b "$TARGET" '$b | @uri')" | jq -r .commit.id)
 
-glab api --paginate "$MR/commits?per_page=100" | jq -r '.[] | "\(.short_id) \(.created_at[0:10]) \(.author_name) | \(.title)"' > "$NEW/commits.txt"
-glab api --paginate "$MR/notes?per_page=100&sort=asc&order_by=created_at" |
-	jq -r '.[] | select(.system | not) | "## @\(.author.username) \(.created_at[0:10])\(if .resolvable then (if .resolved then " (resolved)" else " (open)" end) else "" end)\n\n\(.body)\n"' > "$NEW/notes.md"
+# The open MRs of a branch. Sets OWN, and TARGET if the user did not give one
+find_own_mr() {
+	local list found
+	if ! list=$(glab api "$MRS?state=opened&per_page=100&source_branch=$(uri "$1")" 2>/dev/null) ||
+		! list=$(jq -c '[.[] | select(.source_project_id == .project_id)]' <<< "$list" 2>/dev/null); then
+		OWN="UNKNOWN, GitLab could not be read"
+		warn "GitLab could not be read, so an open MR of this branch can exist. Its text and comments are not here"
+		return
+	fi
+	jq -r '.[].iid' <<< "$list" > "$NEW/own-mr.txt"
+	found=$(jq -r --arg target "$TARGET" '.[] | select($target == "" or .target_branch == $target) | "\(.iid) \(.target_branch)"' <<< "$list")
+	case "$found" in
+		"") OWN="none, no open MR of $1${TARGET:+ into $TARGET}" ;;
+		*$'\n'*) stop "The branch $1 has more than one open MR (number and target): $(tr '\n' ',' <<< "$found") choose one with --target" ;;
+		*) OWN="${found%% *}"; TARGET="${found#* }" ;;
+	esac
+}
 
-have() { git cat-file -e "$1^{commit}" 2>/dev/null; }
-get() { have "$1" || GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10" git fetch -q origin "$2" 2>/dev/null || true; }
-get "$SHA" "refs/merge-requests/$IID/head"
-get "$TARGET_SHA" "refs/heads/$TARGET"
-
-if have "$TARGET_SHA"; then
+# Sets TARGET_SHA from a fresh copy of the branch to merge into
+find_target() {
+	TARGET="${TARGET:-master}"
 	TARGET_LOCAL="yes"
-else
-	TARGET_LOCAL="NO, git could not fetch it. The newest local copy is $(git rev-parse -q --verify "origin/$TARGET" || echo none), so a statement about the target branch can be out of date"
+	TARGET_SHA=$(origin_head "$TARGET") && return
+	TARGET_SHA=$(commit_of "refs/remotes/origin/$TARGET") || stop "The branch $TARGET could not be fetched from origin: it does not exist, or there is no connection"
+	TARGET_LOCAL="yes, but git could not fetch it, so it can be out of date"
+	warn "origin/$TARGET could not be fetched. The base and each statement about $TARGET can be out of date"
+}
+
+warn_uncommitted() {
+	[ -z "$1" ] || [ -z "$(git --no-optional-locks -C "$1" status --porcelain 2>/dev/null)" ] ||
+		warn "There are uncommitted changes in $(basename "$1"). They are not part of this review"
+}
+
+subject_mr() {
+	# "160", "!160", or a link to an MR of this project. The same number in another project is another MR
+	local iid="$VALUE"
+	case "$iid" in
+		"$LINK"*) iid="${iid#"$LINK"}"; iid="${iid%%[/?#]*}" ;;
+		!*) iid="${iid#!}" ;;
+	esac
+	[[ "$iid" =~ ^[0-9]+$ ]] && [ -z "$TARGET" ] || usage
+	SUBJECT="mr $iid"; FOLDER="mr-$iid"; OWN="$iid"
+
+	save_mr "$iid" || stop "!$iid could not be read" 1
+	jq -e '.sha != null and .diff_refs.base_sha != null and .diff_refs.head_sha == .sha' "$NEW/mr.json" > /dev/null ||
+		stop "GitLab has not finished preparing the diff of !$iid. Nothing was changed, run it again in a minute" 5
+	SHA=$(jq -r .sha "$NEW/mr.json")
+	BASE=$(jq -r .diff_refs.base_sha "$NEW/mr.json")
+	TARGET=$(jq -r .target_branch "$NEW/mr.json")
+	TARGET_SHA=$(api_head "$TARGET") || stop "The target branch $TARGET of !$iid could not be read" 1
+	echo "$iid" > "$NEW/own-mr.txt"
+
+	have "$SHA" || fetch "refs/merge-requests/$iid/head" || true
+	have "$TARGET_SHA" || fetch "refs/heads/$TARGET" || true
+	if have "$TARGET_SHA"; then
+		TARGET_LOCAL="yes"
+	else
+		TARGET_LOCAL="NO, git could not fetch it. The newest local copy is $(commit_of "refs/remotes/origin/$TARGET" || echo none), so a statement about the target branch can be out of date"
+	fi
+}
+
+# The common part of a local and a remote branch: $1 is the name, SHA is known
+branch_against_target() {
+	find_own_mr "$1"
+	find_target
+	BASE=$(git merge-base "$TARGET_SHA" "$SHA") || stop "$SUBJECT and $TARGET have no common commit"
+	[[ "$OWN" =~ ^[0-9]+$ ]] || return 0
+
+	local iid="$OWN"
+	if ! save_mr "$iid" 2>/dev/null; then
+		rm -f "$NEW/mr.json" "$NEW/notes.json" "$NEW/notes.md"
+		OWN="UNKNOWN, !$iid could not be read"
+		warn "The own MR !$iid could not be read. Its text and comments are not here"
+		return
+	fi
+	local head
+	head=$(jq -r .sha "$NEW/mr.json")
+	[ "$head" = "$SHA" ] || warn "The own MR !$iid is at the commit ${head:0:8}, and this review is about ${SHA:0:8}. The comments and the pipeline of the MR are about its commit"
+}
+
+subject_branch() {
+	local name="${VALUE:-$(git symbolic-ref -q --short HEAD || true)}"
+	[ -n "$name" ] || stop "No branch is checked out here. Give a branch name or a range"
+	SHA=$(commit_of "refs/heads/$name") || stop "There is no local branch $name. For a branch in origin, use: remote $name"
+	SUBJECT="branch $name"; FOLDER="branch-$(LC_ALL=C; echo "${name//[^A-Za-z0-9._-]/-}")"
+
+	warn_uncommitted "$(git worktree list --porcelain | awk -v branch="branch refs/heads/$name" '/^worktree / { dir = substr($0, 10) } $0 == branch { print dir }')"
+	local remote
+	remote=$(commit_of "refs/remotes/origin/$name" || true)
+	[ -z "$remote" ] || [ "$remote" = "$SHA" ] ||
+		warn "The last known origin/$name is at another commit (${remote:0:8}). This review is about the local branch"
+	branch_against_target "$name"
+}
+
+subject_remote() {
+	local name="${VALUE#origin/}"
+	[ -n "$name" ] || usage
+	SHA=$(origin_head "$name") || stop "The branch $name could not be fetched from origin: it does not exist, or git has no access. The user can run \"git fetch origin $name\" and try again"
+	SUBJECT="remote $name"; FOLDER="remote-$(LC_ALL=C; echo "${name//[^A-Za-z0-9._-]/-}")"
+	branch_against_target "$name"
+}
+
+subject_range() {
+	case "$VALUE" in *...*) usage ;; ?*..?*) ;; *) usage ;; esac
+	BASE=$(commit_of "${VALUE%%..*}") || stop "There is no commit ${VALUE%%..*}"
+	SHA=$(commit_of "${VALUE#*..}") || stop "There is no commit ${VALUE#*..}"
+	SUBJECT="range ${BASE:0:8}..${SHA:0:8}"; FOLDER="range-${BASE:0:8}-${SHA:0:8}"
+	git merge-base --is-ancestor "$BASE" "$SHA" || stop "${BASE:0:8} is not before ${SHA:0:8} in the same line of commits. Only consecutive commits can be reviewed"
+
+	local branch later
+	branch=$(git symbolic-ref -q --short HEAD || true)
+	if git merge-base --is-ancestor "$SHA" HEAD; then
+		later=$(git rev-list --count "$SHA..HEAD")
+		[ "$later" = 0 ] || warn "The current branch has $later later commit(s). They can already have a fix or the tests"
+		[ -z "$branch" ] || find_own_mr "$branch"
+	else
+		warn "These commits are not in the current branch"
+	fi
+	# The text of the MR is about the full branch. Its number is only needed to leave it out of the overlaps
+	OWN="not used, the review is only about these commits"
+	find_target
+	[ "$(git merge-base "$TARGET_SHA" "$BASE" || true)" = "$(git merge-base "$TARGET_SHA" "$SHA" || true)" ] ||
+		stop "The range has commits of $TARGET: it goes over a merge of $TARGET, or it starts before the branch. Their changes would look like yours. Use a range after that point, or the full branch"
+	warn_uncommitted "$PWD"
+}
+
+case "$KIND" in
+	mr|remote|branch|range) "subject_$KIND" ;;
+	*) usage ;;
+esac
+
+DIR="tmp/grill-change/$FOLDER"
+if [ -e "$DIR/context.md" ] && ! grep -qxF -- "- Subject: $SUBJECT" "$DIR/context.md"; then
+	stop "$DIR belongs to another subject: $(sed -n 's/^- Subject: //p' "$DIR/context.md"). Move that folder away first"
 fi
 
 if have "$SHA" && have "$BASE"; then
 	LOCAL="yes"
 	git diff "$BASE" "$SHA" > "$NEW/diff.patch"
-	git diff --name-only "$BASE" "$SHA" > "$NEW/files.txt"
+	git -c core.quotePath=false diff --name-only "$BASE" "$SHA" > "$NEW/files.txt"
+	git log --format='%h %ad %an | %s%n%n%b' --date=short "$BASE..$SHA" > "$NEW/commits.txt"
+	COMMITS=$(git rev-list --count "$BASE..$SHA")
 else
 	LOCAL="NO, git could not fetch it. Use diff.patch"
-	glab api --paginate "$MR/diffs?per_page=100" > "$NEW/diffs.json"
+	glab api --paginate "$MRS/$IID/commits?per_page=100" > "$NEW/commits.json"
+	jq -r '.[] | "\(.short_id) \(.created_at[0:10]) \(.author_name) | \(.message)"' "$NEW/commits.json" > "$NEW/commits.txt"
+	COMMITS=$(jq -s 'map(length) | add' "$NEW/commits.json")
+	glab api --paginate "$MRS/$IID/diffs?per_page=100" > "$NEW/diffs.json"
 	jq -r '.[] | "--- a/\(.old_path)\n+++ b/\(.new_path)\n\(.diff)"' "$NEW/diffs.json" > "$NEW/diff.patch"
 	jq -r '.[].new_path' "$NEW/diffs.json" > "$NEW/files.txt"
 	CUT=$(jq -r '.[] | select(.too_large or .collapsed) | .new_path' "$NEW/diffs.json" | tr '\n' ' ')
 	[ -z "$CUT" ] || LOCAL="$LOCAL. GitLab left out the diff of: $CUT"
-	rm "$NEW/diffs.json"
+	rm "$NEW/diffs.json" "$NEW/commits.json"
+fi
+[ -s "$NEW/files.txt" ] || stop "Nothing to review: $SUBJECT has no changes against ${BASE:0:8}"
+
+if [ -n "$IID" ] && [ "$(glab api "$MRS/$IID" | identity)" != "$MR_IDENTITY" ]; then
+	stop "!$IID was changed while the data was collected. Nothing was changed here, run it again" 4
 fi
 
-if [ "$(glab api "$MR" | identity)" != "$IDENTITY" ]; then
-	echo "!$IID was changed while the data was collected. Nothing was changed here, run it again" >&2
-	exit 4
-fi
+DESCRIPTION=""
+[ -z "$IID" ] || DESCRIPTION=$(jq -r '.description // ""' "$NEW/mr.json")
+GOAL_SOURCE="${GOAL:+the words of the user}"
+[ -z "$DESCRIPTION" ] || GOAL_SOURCE="${GOAL_SOURCE:+$GOAL_SOURCE, }the description of !$IID"
 
 {
-	jq -r '"# !\(.iid): \(.title)\n\n- Link: \(.web_url)\n- Author: @\(.author.username), state: \(.state), draft: \(.draft)\n- Branch: \(.source_branch) -> \(.target_branch)\n- Merge status: \(.detailed_merge_status), pipeline: \(.head_pipeline.status // "none")\n- SHA: \(.sha)\n- Base: \(.diff_refs.base_sha) (what the MR is compared with)"' "$NEW/mr.json"
+	if [ "$KIND" = mr ]; then jq -r '"# !\(.iid): \(.title)\n"' "$NEW/mr.json"; else printf '# %s\n\n' "$SUBJECT"; fi
+	echo "- Subject: $SUBJECT"
+	echo "- SHA: $SHA"
+	echo "- Base: $BASE (what the change is compared with)"
 	echo "- Target: $TARGET_SHA ($TARGET now)"
+	echo "- Commits: $COMMITS"
+	if [ -n "$IID" ]; then
+		jq -r '"- Own MR: !\(.iid) \(.title)\n  - Link: \(.web_url)\n  - Author: @\(.author.username), state: \(.state), draft: \(.draft)\n  - Branch: \(.source_branch) -> \(.target_branch)\n  - Merge status: \(.detailed_merge_status), pipeline: \(.head_pipeline.status // "none")"' "$NEW/mr.json"
+	else
+		echo "- Own MR: $OWN"
+	fi
+	echo "- Goal source: ${GOAL_SOURCE:-only the commit messages, a weak source}"
 	echo "- SHA and Base are local: $LOCAL"
 	echo "- Target is local: $TARGET_LOCAL"
+	printf '%s' "$WARNINGS"
 	echo "- Collected: $(date '+%Y-%m-%d %H:%M')"
 	echo
-	echo "Files here: diff.patch, files.txt ($(wc -l < "$NEW/files.txt" | tr -d ' ') changed), commits.txt, notes.md (comments), mr.json"
-	echo
-	echo "## Description (written by the author, a claim to check)"
-	echo
-	jq -r '.description // "(empty)"' "$NEW/mr.json"
+	echo "Files here: diff.patch, files.txt ($(wc -l < "$NEW/files.txt" | tr -d ' ') changed), commits.txt${IID:+, notes.md (comments of the own MR), mr.json}"
+	[ -z "$GOAL" ] || printf '\n## Goal (the words of the user)\n\n%s\n' "$GOAL"
+	[ -z "$DESCRIPTION" ] || printf '\n## Description of !%s (written by the author, a claim to check)\n\n%s\n' "$IID" "$DESCRIPTION"
+	[ -n "$GOAL_SOURCE" ] || { printf '\n## Commit messages (there is no other text about the goal)\n\n'; cat "$NEW/commits.txt"; }
 } > "$NEW/context.md"
 
-{ printf '%s %s\n' "$IDENTITY" "$TARGET_SHA"; cat "$NEW/notes.md"; } | shasum -a 256 | cut -d' ' -f1 > "$NEW/snapshot-id.txt"
+{
+	printf '%s\n' "$SUBJECT" "$SHA" "$BASE" "$TARGET" "$TARGET_SHA" "$GOAL" "$OWN" "$MR_IDENTITY"
+	[ -z "$IID" ] || cat "$NEW/notes.md"
+} | shasum -a 256 | cut -d' ' -f1 > "$NEW/snapshot-id.txt"
 
-# Results of another state of the MR, its comments or the target branch must not mix with the new ones
+# Results of another state of the change, its MR or the target branch must not mix with the new ones
 if [ -e "$DIR/context.md" ] && ! cmp -s "$NEW/snapshot-id.txt" "$DIR/snapshot-id.txt"; then
 	old=$("$BASH" "$SCRIPTS/open-sessions.sh" "$DIR")
 	if [ -n "$old" ]; then
-		echo "!$IID or its target branch changed, and these sessions still use the old data. Nothing was changed here." >&2
+		echo "The data of \"$SUBJECT\" changed, and these sessions still use the old data. Nothing was changed here." >&2
 		echo "Ask the user if they can be closed, then close them and run this again:" >&2
 		while read -r id job status; do
 			echo "  agtermctl session close --undoable --target $id    # $job, $status, agterm://session/$id" >&2
@@ -106,8 +280,9 @@ if [ -e "$DIR/context.md" ] && ! cmp -s "$NEW/snapshot-id.txt" "$DIR/snapshot-id
 	OLD="$DIR/previous/$(date +%Y%m%d-%H%M%S)-$(sed -n 's/^- SHA: \(........\).*/\1/p' "$DIR/context.md")"
 	mkdir -p "$OLD"
 	find "$DIR" -mindepth 1 -maxdepth 1 ! -name previous -exec mv {} "$OLD/" \;
-	echo "The MR or its target branch changed. The old results are now in $OLD: run all the jobs again" >&2
+	echo "The commit, the goal, the MR or the target branch changed. The old results are now in $OLD: run all the jobs again" >&2
 fi
 
+mkdir -p "$DIR"
 mv "$NEW"/* "$DIR/"
 echo "$DIR"

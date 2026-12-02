@@ -3,7 +3,7 @@
 set -euo pipefail
 
 DIR="${1:-}"
-[ -n "$DIR" ] && [ -f "$DIR/files.txt" ] && [ -f "$DIR/mr.json" ] || { echo "Usage: $0 <context folder of an MR>" >&2; exit 2; }
+[ -n "$DIR" ] && [ -f "$DIR/files.txt" ] || { echo "Usage: $0 <context folder>" >&2; exit 2; }
 
 if [ -z "${GITLAB_HOST:-}" ]; then
 	echo "GITLAB_HOST is not set: the scripts use gitlab.com. For another GitLab, set GITLAB_HOST to its host name." >&2
@@ -11,7 +11,8 @@ fi
 export GITLAB_HOST="${GITLAB_HOST:-gitlab.com}"
 PROJECT="${GITLAB_PROJECT:?Set GITLAB_PROJECT to the URL-encoded path of the GitLab project, for example group%2Fproject}"
 OUT="$DIR/overlaps.txt"
-IID=$(jq -r .iid "$DIR/mr.json")
+# The MRs of the same branch: the change does not conflict with itself
+OWN=" $(cat "$DIR/own-mr.txt" 2>/dev/null | tr '\n' ' ')"
 
 if ! open=$(glab api --paginate "projects/$PROJECT/merge_requests?state=opened&per_page=100" | jq -r '.[].iid'); then
 	echo "INCOMPLETE: the list of open MRs could not be read" | tee "$OUT" >&2
@@ -22,7 +23,7 @@ checked=0
 unread=""
 : > "$OUT"
 for other in $open; do
-	[ "$other" = "$IID" ] && continue
+	[[ "$OWN" == *" $other "* ]] && continue
 	if paths=$(glab api --paginate "projects/$PROJECT/merge_requests/$other/diffs?per_page=100" 2>/dev/null | jq -r '.[].new_path' 2>/dev/null); then
 		checked=$((checked + 1))
 		{ grep -Fxf "$DIR/files.txt" <<< "$paths" || true; } | sed "s/^/!$other /" >> "$OUT"

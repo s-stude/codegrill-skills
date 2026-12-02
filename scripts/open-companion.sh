@@ -5,8 +5,8 @@ set -euo pipefail
 DIR="${1:-}"; JOB="${2:-}"; QUESTION="${3:-}"
 SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 
-[ -n "$DIR" ] && [ -f "$DIR/context.md" ] && [ -f "$DIR/mr.json" ] && [ -f "$SKILL/prompts/$JOB.md" ] || {
-	echo "Usage: $0 <context folder of an MR> <job> [user's question]" >&2
+[ -n "$DIR" ] && [ -f "$DIR/context.md" ] && [ -f "$DIR/snapshot-id.txt" ] && [ -f "$SKILL/prompts/$JOB.md" ] || {
+	echo "Usage: $0 <context folder> <job> [user's question]" >&2
 	echo "Jobs: $(cd "$SKILL/prompts" && ls | sed 's/\.md$//' | tr '\n' ' ')" >&2
 	exit 2
 }

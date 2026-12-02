@@ -28,7 +28,7 @@ Input: an MR number or link. If there is no MR yet, say that this skill needs on
 1. **Collect the context once.** All jobs read the same snapshot, so they judge the same commit.
 
    ```bash
-   bash .agents/skills/grill-change/scripts/collect-context.sh 160    # prints the folder: tmp/grill-change/mr-160
+   bash .agents/skills/grill-change/scripts/collect-context.sh mr 160    # prints the folder: tmp/grill-change/mr-160
    ```
 
 2. **Start one companion for each job.** The last argument is the user's own question, if there is one:
