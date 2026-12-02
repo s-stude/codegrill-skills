@@ -5,7 +5,8 @@ You are Claude in your own companion session, and your only job is to find out i
 **Questions:**
 
 1. If this change breaks next month, which test fails? Check every level: unit, component, integration, database, and BDD feature files.
-2. Is a use case missing? A user can do something because of this change, or does it in a different way, and no use case describes it.
+2. Which levels are feasible for this MR, and does each feasible level have tests? A feasible level without tests blocks the merge.
+3. Is a use case missing? A user can do something because of this change, or does it in a different way, and no use case describes it.
 
 ## The levels
 
@@ -20,7 +21,26 @@ You are Claude in your own companion session, and your only job is to find out i
 
 Decide the level by what a test really runs, not by its file name. Many tests replace modules with mocks. A test that replaces the neighbour is a unit test, a test that replaces the database does not prove a query, and a test that replaces the changed function proves nothing about it.
 
-Not every branch has all levels. Look at the MR's commit first, then for the missing levels in other branches (`git branch -a`, names with `bdd` or `component`). Say which infrastructure is not in the target branch and which branch you used. A missing framework is not a fault of the MR author: give the test as a proposal.
+## Feasibility: the rule that blocks the merge
+
+Decide for each of the six levels if a test is feasible for this MR. It is feasible when both answers are yes:
+
+1. **Can a test at this level see the change?** It would pass on the MR and fail on the base. A change that does not touch a query or stored data cannot be seen by a database test. A change in a function that a screen uses can be seen by a test of that screen, also when the function has unit tests.
+2. **Is the infrastructure in the target branch?** The proof is an existing test of this level there that you can use as a pattern. Look in the target branch first. If the level exists only in another branch (`git branch -a`, names with `bdd` or `component`), it is not feasible yet: name the branch, and give the test as a proposal.
+
+Then give the level one state:
+
+| State | Meaning | Effect |
+| --- | --- | --- |
+| `covered` | a test at this level, new or old, proves the main change | none |
+| `missing` | feasible, but no test at this level proves the change | **`major`, caused by this MR: the review fails** |
+| `not feasible` | one of the two answers is no; say which one and the proof | none |
+
+"Another level covers it", "the change is small", "it is hard to test" and "the code had no tests before" do not make a level not feasible. Each level finds breaks that the others cannot see. Hard is not impossible: if you are not sure, write the test and run it. If it runs, the level is feasible.
+
+Write one finding for each `missing` level, with the severity `major`, that says: "Tests are missing at the level <level>. They are possible: <the pattern test or your own test that runs>." If a level is `covered` but some behaviours have no test there, that is a separate finding with a severity by its effect.
+
+A change without an effect on behaviour (comments, docs, formatting) has no feasible level. A refactoring has no new behaviour either, but check that old tests cover the code that moved.
 
 ## Steps
 
@@ -32,11 +52,12 @@ Not every branch has all levels. Look at the MR's commit first, then for the mis
    - For each action of the user that the change touches, give one state: `covered` (a feature file has a scenario for this behaviour), `outdated` (a scenario describes the old behaviour), `no scenario` (the use case exists, but not this rule or refusal), `no feature file` (only the catalogue has it), `missing` (nobody described it).
    - Then zoom out: which journey passes through this change, and what does the next screen do with the result?
 4. **Prove that the tests work.** Run the new tests on the new code (pass) and on the base code (fail). A test that passes on both proves nothing about this change. Then make small breaks in a copy of the changed code, one at a time (remove a condition, change a limit, swap the order), and see which breaks no test finds. Leave out a break that changes no result. Work on copies in the context folder, never in the worktree, and read how the project runs its tests before you run several files. Database tests need a real database: use only your own temporary database, or say that you did not run them.
-5. **Decide which levels each behaviour needs.** A pure function needs no component test, a text change needs no journey, and code that does not touch a query needs no database test. `not needed` with a reason is a correct answer. An empty cell is not: each level must have a decision.
-6. **Propose the missing tests**, in order of the risk that they remove. For unit, component, integration and database: file, test name, input, and the expected result from the specification, not from the code. If you wrote and ran a proposal, give the path of the file. For BDD: a short Gherkin scenario with exact values and the id of the use case. Extend an existing use case before you add a new one.
+5. **Decide the state of each level** with the rule above. Check every `missing` and every `not feasible` a second time, because they decide if the MR can be merged. The best proof of `missing` is a test that you wrote and ran: it passes on the MR and fails on the base.
+6. **Propose the missing tests**: first those that make each `missing` level `covered`, then the others in order of the risk that they remove. For unit, component, integration and database: file, test name, input, and the expected result from the specification, not from the code. If you wrote and ran a proposal, give the path of the file. For BDD: a short Gherkin scenario with exact values and the id of the use case. Extend an existing use case before you add a new one.
 
 **Extra in the report:**
 
-- A table, one row per behaviour, with the columns Unit / Component / Integration / Database / Use case / Test case. Cell values: the test's name, `missing`, or `not needed: reason`.
+- The table of the levels, directly after the answer: the level, feasible (yes / no), the proof, the state, and the test that covers it or the test to add. All six levels have a row. If one is `missing`, the answer starts with "The review fails: tests are missing at <levels>".
+- A table, one row per behaviour, with the columns Unit / Component / Integration / Database / Use case / Test case. Cell values: the test's name, `missing`, or `-` when a test at this level cannot see this behaviour.
 - A table of the use cases: the action of the user, the id, the state from step 3, and what to add. If no use case is missing, say where you searched.
 - The result of step 4: new tests on both versions, and the breaks that no test found.

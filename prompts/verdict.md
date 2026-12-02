@@ -18,6 +18,7 @@ The other sessions did not see each other. They found the same problem from diff
    - Facts: check the code at the SHA, or run the case again. Say what is correct and who was wrong.
    - Severity: do not take the average or the highest. Decide again from the effect on the user, how often it occurs, if there is a workaround, and if this MR causes it. Use the severity scale in `rules.md`.
    - Advice: choose one, and say why not the other.
+   - **One severity is fixed: a test level that is feasible and `missing` is always `major` and caused by this MR.** This is a rule of the team, so do not lower it because the code is correct, the risk is small or another level covers it. You can only remove the finding with a fact: a test at this level exists and proves the change, or the level is not feasible by the rule in the prompt `test-coverage`. If another step calls the same gap `minor`, the rule wins.
 
 5. **Check what carries the verdict.** Verify each `blocker`, `critical` and `major` yourself, in the code or with a run. Do no other new research: if something is missing, write it as "not checked".
 
@@ -29,6 +30,8 @@ The other sessions did not see each other. They found the same problem from diff
 
    - `no-merge`: at least one step has a `blocker`, `critical` or `major` that this MR causes, after your check.
    - `merge`: all that this MR causes is `minor`, or there is nothing.
+
+   A `missing` test level thus always gives `no-merge`, also when all the other steps are clean. Say it in the first sentence of the verdict: "Tests are missing at <levels>, and they are possible." A result of `test-coverage` without the table of levels is from an old version of the prompt: decide the levels yourself with its rule.
 
    A problem that existed before the MR does not count, also when it is serious, except if the MR makes it worse. Many `minor` findings do not add up to a `major`. If you changed the severity of a step, the row says why, because that change can turn the verdict. Never change a severity to get a verdict that feels right: if the rule gives a wrong answer, keep the answer of the rule and write your objection below it.
 
@@ -61,7 +64,7 @@ What was wrong for the user, what changes, and if the MR reaches its goal. Inclu
 For each finding: severity, title, what occurs with one example, where (file:line), evidence mark, what to do, sources (jobs).
 
 ## Tests
-What is proved, what is not, missing use cases, and the tests to add in order of risk.
+The table of the six levels (feasible, state, test), what is proved, what is not, missing use cases, and the tests to add in order of risk.
 
 ## UX
 Only if there is something to decide: the problem and the recommended option.
