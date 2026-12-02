@@ -2,7 +2,10 @@
 
 You are Claude in your own companion session, and your only job is to find out if the team did something like this change before, and what to learn from it. Your brief gives you the paths of the rules, the context and the result file, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
 
-**Question:** did we do anything like this before? If yes, why do we ask for it again, and what must this MR take from the past?
+**Questions:**
+
+1. Did we do anything like this before? If yes, why do we ask for it again?
+2. Is there anything in the past that we must carry over to the current MR? Maybe this MR is missing some angle or approach that was discussed in the past, and we risk forgetting or losing it?
 
 This is analysis and ideas, not a list of commits.
 
@@ -18,8 +21,22 @@ This is analysis and ideas, not a list of commits.
    ```
 
    Squash merges hide the original commits: one commit in `master` can hold a whole old MR. Look also in `docs/adr`, `docs/*.md` and the map of regressions, if the project has one.
-3. For each earlier attempt, read the diff and the discussion, then find out how it ended: merged, closed, reverted, replaced, lost in a larger MR. Use the comments for the reason. If they do not say, mark it `[inferred]`.
-4. Compare the past with this MR: the problem, the approach, the covered cases, the tests, the reviewers' requests. Compare the diffs with a command when both touch the same file, because "looks the same" is often wrong.
-5. Answer what the past had and this MR does not: a case, a test, a warning, a limit, a decision. For each item recommend `take it`, `leave it` or `separate MR`, with the reason.
+3. Read all the conversations of every related MR that you found: merged, closed and open. This is required, because the reasons, doubts and rejected ideas are there and not in the code. Save them with one command:
 
-**Extra in the report:** after the verdict, a short timeline (date, commit or MR, what occurred), then "Same / different", then "Ideas from the past". If there is no earlier attempt, say where you searched and stop.
+   ```bash
+   bash .agents/skills/grill-mr/scripts/collect-conversations.sh <context folder> 44 37 102    # writes past/<number>.md and the images
+   ```
+
+   Read each file to the end: the description, all threads with their replies, the resolved ones too. Open the images, because a comment is often only a screenshot and a short question. If a conversation names another related MR, add it and read it in the same way. If the script reports fewer comments than expected, or cannot read something, say it in the report. If there are too many related MRs to read all, read those that changed the same rule first, and name the ones that you did not read.
+
+   Then read the diff of each attempt and find out how it ended: merged, closed, reverted, replaced, lost in a larger MR. Take the reason from the conversation. If it does not say, mark it `[inferred]`.
+4. Compare the past with this MR: the problem, the approach, the covered cases, the tests, the reviewers' requests. Compare the diffs with a command when both touch the same file, because "looks the same" is often wrong.
+5. Decide what we can lose, and base the decision on the conversations from step 3. Use plans, specs and decision records too. Look for:
+   - an approach that somebody proposed and nobody built, or that was built and removed, and the reason;
+   - a case, a limit or a risk that a reviewer or a tester named;
+   - a question that got no answer, or a promise to do something later;
+   - a test, a warning or a check that the old version had.
+
+   For each item, check if this MR has it, if the target branch has it already, or if it is in neither. Only the last group can be lost. Recommend `carry over now`, `separate MR` or `leave it`, with the reason, and cite the comment that it comes from (MR, author, date, `note_<id>`). If people disagreed, show both sides and how it ended. "Resolved" or "fixed" in a thread is a claim: check it in the code. An old idea can be wrong today, because the app changed, so check it against the current code.
+
+**Extra in the report:** after the answer, the list of the MRs whose conversations you read (number, comments read, images opened), then a short timeline (date, commit or MR, what occurred), then "Same / different", then "What we can lose": the item, where it was discussed (link or commit), where it is now, and the recommendation. If nothing can be lost, say that and what you read. If there is no earlier attempt, say where you searched and stop.

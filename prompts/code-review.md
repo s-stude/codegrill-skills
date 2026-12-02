@@ -17,5 +17,3 @@ Yours: the changed lines and their design. Not yours: failure scenarios (`bugs`)
 4. Run lint and typecheck on the changed packages only if the commit is checked out, and compare with the base.
 
 Do not report taste, or formatting that the linter owns. For each finding, say what becomes worse if nobody fixes it. If you cannot, delete the finding.
-
-**Extra in the report:** one line at the top, `merge` / `merge after fixes` / `do not merge`.

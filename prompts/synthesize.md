@@ -1,13 +1,91 @@
 # Prompt: synthesize
 
-You are Claude in your own companion session, and your only job is to join the results of the other sessions into one feedback. Your brief gives you the paths of the rules, the context and the result file, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
+You are Claude in your own companion session, and your only job is to join the results of the other sessions into one review of the MR. Your brief gives you the paths of the rules, the context and the result file, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
 
-Status: stub
+**Question:** what must the team know and do about this MR, when all results are taken together?
 
-**Question:** what is the one feedback of `grill-mr` on this MR, from all the results together?
+The other sessions did not see each other. They found the same problem from different sides, gave it different severities, and left notes for each other that nobody has read. The reader of your review will not open their files, so what you leave out is lost.
 
-This is the final step. It reads every `steps/<job>-result.md` and proposes one feedback. It does no new research and, as all jobs, never writes to GitLab.
+## Steps
 
-Input: `steps/*-result.md`. Output: `steps/synthesize-result.md`.
+1. **Read every `step-results/*.md` completely**, each one to its last line. Leave out `synthesize.md`: it is your own output, from an earlier run if it is there. The sections at the end ("Existed before", "For other jobs", "Not checked", follow-ups) often hold what no other file has. Compare the list with the jobs that exist (`prompts/`): a job without a result is a gap in the review, so name it. If a result is for another commit than `context.md`, or older than its brief, say so and do not use it as proof for this commit.
 
-To decide: the format and the reader of the feedback, how to join repeated findings, what to do when two jobs disagree or a result is missing, and how the final verdict follows from the results.
+2. **Make the list of all items**: findings, notes for other jobs, proposals, missing tests, texts to paste, open questions. Give each one its source. This list is your control: at the end, each item is in the review, joined with another item, or rejected with a reason.
+
+3. **Join the items that have one cause.** One cause is one finding, also if five jobs describe it with five examples. Keep the best example and the strongest evidence, and name all the sources. Agreement is not proof: sessions that read the same line can make the same mistake. Do not join two problems only because they are in the same function: they can need different decisions.
+
+4. **Settle the disagreements.** Results differ in facts, in severity, and in what to do.
+   - Facts: check the code at the SHA, or run the case again. Say what is correct and who was wrong.
+   - Severity: do not take the average or the highest. Decide again from the effect on the user, how often it occurs, if there is a workaround, and if this MR causes it. Use the severity scale in `rules.md`.
+   - Advice: choose one, and say why not the other.
+
+5. **Check what carries the verdict.** Verify each `blocker`, `critical` and `major` yourself, in the code or with a run. Do no other new research: if something is missing, write it as "not checked".
+
+6. **Write the review** in the form below, all sections except "Verdict". Then go through the list from step 2 and check that no item is lost.
+
+7. **Verdict.** Do this last, when the review is complete, and put it at the top of the file. The answer is `merge` or `no-merge`, nothing between them.
+
+   Make one row for each step result: the highest severity that the step gave, the highest severity after your check (steps 4 and 5), the finding that decides it, and if this MR causes it. Then apply the rule:
+
+   - `no-merge`: at least one step has a `blocker`, `critical` or `major` that this MR causes, after your check.
+   - `merge`: all that this MR causes is `minor`, or there is nothing.
+
+   A problem that existed before the MR does not count, also when it is serious, except if the MR makes it worse. Many `minor` findings do not add up to a `major`. If you changed the severity of a step, the row says why, because that change can turn the verdict. Never change a severity to get a verdict that feels right: if the rule gives a wrong answer, keep the answer of the rule and write your objection below it.
+
+   For `no-merge`, list exactly what must change so that the verdict becomes `merge`. For `merge`, name the largest risk that stays. If a step has no result, its row says "no result", and the verdict says that it is provisional and which question nobody answered.
+
+   The verdict is advice. People decide and merge.
+
+## The review
+
+Save it as `step-results/synthesize.md`. It replaces the general report format of the rules. Write for a person who decides about the merge and has not read the other files: explain the business effect first, and the code after it.
+
+```markdown
+# Review of !<number>: <title>
+
+Commit: <sha>. Based on: <jobs with a result>. Missing: <jobs without one, or "none">.
+
+## Verdict: <merge / no-merge>
+Why, in two to four sentences. For no-merge: what must change. For merge: the largest risk that stays.
+
+| Step | Severity in the result | After the check | Decided by | Caused by this MR |
+| --- | --- | --- | --- | --- |
+
+## What the MR does
+What was wrong for the user, what changes, and if the MR reaches its goal. Include the history if it explains the MR.
+
+## Fix before the merge
+## Good to add to this MR
+## Fix later
+## Existed before this MR
+For each finding: severity, title, what occurs with one example, where (file:line), evidence mark, what to do, sources (jobs).
+
+## Tests
+What is proved, what is not, missing use cases, and the tests to add in order of risk.
+
+## UX
+Only if there is something to decide: the problem and the recommended option.
+
+## Docs
+The places to update, with the text to paste.
+
+## From the past
+What to carry over from earlier MRs, with the link to the comment.
+
+## Disagreements between the results
+What differed, what you decided, and why.
+
+## Not checked
+What nobody checked, and which of these gaps is a real risk.
+
+## Actions
+A numbered list: what, who (author, reviewer, team decision), when (before the merge, separate MR).
+```
+
+"Fix before the merge" has only what blocks, so it is empty when the verdict is `merge`. Cheap items that do not block go to "Good to add to this MR".
+
+Leave out a section that has nothing to say, but never "Verdict", "Not checked" and "Actions". Put long proposals (test code, mock-ups) as a short summary and the path of the result file that has them. Comprehensive means that nothing important is lost, not that everything is repeated: the review must be much shorter than all the results together.
+
+In the session, give the findings to fix before the merge, the actions and the path of the full review. End with the verdict and its table, so that it is the last thing the user reads.
+
+The review is a local file. Do not send it or parts of it to GitLab.

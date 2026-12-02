@@ -10,11 +10,13 @@ SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 	echo "Jobs: $(cd "$SKILL/prompts" && ls | sed 's/\.md$//' | tr '\n' ' ')" >&2
 	exit 2
 }
-if grep -q "^Status: stub" "$SKILL/prompts/$JOB.md"; then echo "$JOB is a stub, it is not ready to run" >&2; exit 5; fi
-
 ROOT="$(git rev-parse --show-toplevel)"
 DIR="$(cd "$DIR" && pwd)"
-mkdir -p "$DIR/steps"
+mkdir -p "$DIR/steps" "$DIR/step-results"
+if [ "$JOB" = synthesize ] && [ -z "$(find "$DIR/steps" "$DIR/step-results" -name '*.md' ! -name 'synthesize*')" ]; then
+	echo "synthesize joins the results of other jobs: start at least one of them first" >&2
+	exit 5
+fi
 
 cat > "$DIR/steps/$JOB-brief.md" <<BRIEF
 # Brief: $JOB
@@ -22,7 +24,7 @@ cat > "$DIR/steps/$JOB-brief.md" <<BRIEF
 1. Your prompt: $SKILL/prompts/$JOB.md
 2. The rules for every job: $SKILL/rules.md
 3. The context of the change: $DIR/context.md
-4. Save your result here: $DIR/steps/$JOB-result.md
+4. Save your result here: $DIR/step-results/$JOB.md
 
 The user's question, in their words: ${QUESTION:-none, the prompt has the question}
 BRIEF
@@ -43,7 +45,9 @@ done
 
 # A script file, not an inline command: nested quotes in --command are easy to break
 {
-	printf '#!/bin/zsh -l\ncd %q || exit 1\nexec %q %q --disallowedTools' "$ROOT" "$CLAUDE" "Read $DIR/steps/$JOB-brief.md, then read the prompt it names and do that job."
+	printf '#!/bin/zsh -l\ncd %q || exit 1\n' "$ROOT"
+	[ "$JOB" = synthesize ] && printf 'bash %q %q || exit 1\n' "$SKILL/scripts/wait-for-results.sh" "$DIR"
+	printf 'exec %q %q --disallowedTools' "$CLAUDE" "Read $DIR/steps/$JOB-brief.md, then read the prompt it names and do that job."
 	printf ' %q' "${DENY[@]}"
 	echo
 } > "$DIR/start-$JOB.sh"
