@@ -284,9 +284,11 @@ if [ -e "$DIR/context.md" ] && ! cmp -s "$NEW/snapshot-id.txt" "$DIR/snapshot-id
 
 	mkdir -p "$DIR/previous"
 	OLD=$(mktemp -d "$DIR/previous/$(date +%Y%m%d-%H%M%S)-$(sed -n 's/^- SHA: \(........\).*/\1/p' "$DIR/context.md")-XXXX")
+	shopt -s dotglob
 	for item in "$DIR"/*; do
 		[ "$item" = "$DIR/previous" ] || mv "$item" "$OLD/"
 	done
+	shopt -u dotglob
 	echo "The commit, the goal, the MR or the target branch changed. The old results are now in $OLD: run all the jobs again" >&2
 fi
 
