@@ -19,9 +19,9 @@ Each job is a prompt in `prompts/<job>.md`. A separate Claude in its own agterm 
 | `ux` | Will it confuse the user, and what is better? | yes |
 | `docs` | Do the project docs still tell the truth after it? | no |
 
-The final step, `synthesize`, is one more companion. It reads all the results, writes one review of the MR (`step-results/synthesize.md`), and ends with its verdict: `merge` or `no-merge`, from the severity of each step result.
+The final step, `verdict`, is one more companion. It reads all the results, writes one review of the MR (`step-results/verdict.md`), and ends with its verdict: `merge` or `no-merge`, from the severity of each step result.
 
-Input: an MR number or link, or a request in words. Optional: the names of the jobs. `grill-mr 160 history ux` runs two jobs. A question that fits one job runs only that job. With no job and no such question, run all that apply, and tell the user how many sessions you open, because each one costs tokens. A run of all jobs ends with `synthesize`. After a run of some jobs, start it only if the user asks for one review. `grill-mr 160 synthesize` joins the results that are already there.
+Input: an MR number or link, or a request in words. Optional: the names of the jobs. `grill-mr 160 history ux` runs two jobs. A question that fits one job runs only that job. With no job and no such question, run all that apply, and tell the user how many sessions you open, because each one costs tokens. A run of all jobs ends with `verdict`. After a run of some jobs, start it only if the user asks for one review. `grill-mr 160 verdict` joins the results that are already there.
 
 ## Steps
 
@@ -43,15 +43,15 @@ Input: an MR number or link, or a request in words. Optional: the names of the j
 
    Outside agterm, the script stops with exit code 3 and prints a command. Give it to the user: it starts the same Claude with the same prompt in another terminal.
 
-3. **Start `synthesize` last**, in the same way:
+3. **Start `verdict` last**, in the same way:
 
    ```bash
-   bash .agents/skills/grill-mr/scripts/open-companion.sh tmp/grill-mr/160 synthesize
+   bash .agents/skills/grill-mr/scripts/open-companion.sh tmp/grill-mr/160 verdict
    ```
 
    You do not need to wait for the other jobs. This session first waits in the shell, without Claude and without tokens, until each started job has a result that is newer than its brief. It shows what it waits for, and the user can press Enter there to continue without a job that will not finish. Until then, `tree` shows no `claude` in it, and that is correct.
 
-   Do not write the review here. If the user changes a result later or runs a job again, start `synthesize` again.
+   Do not write the review here. If the user changes a result later or runs a job again, start `verdict` again.
 
 ## Files
 
@@ -63,7 +63,7 @@ Everything about one MR is in `tmp/grill-mr/<mr-number>/`:
 | `past/<number>.md` and images | all conversations of the related past MRs, saved by the `history` job |
 | `steps/<job>-brief.md` | what the companion was asked to do: the paths and the user's question |
 | `step-results/<job>.md` | the answer of the job |
-| `step-results/synthesize.md` | the review of the MR, from all the results |
+| `step-results/verdict.md` | the review of the MR, from all the results |
 
 A second run of a job replaces its two files.
 

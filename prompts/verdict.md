@@ -1,4 +1,4 @@
-# Prompt: synthesize
+# Prompt: verdict
 
 You are Claude in your own companion session, and your only job is to join the results of the other sessions into one review of the MR. Your brief gives you the paths of the rules, the context and the result file, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
 
@@ -8,7 +8,7 @@ The other sessions did not see each other. They found the same problem from diff
 
 ## Steps
 
-1. **Read every `step-results/*.md` completely**, each one to its last line. Leave out `synthesize.md`: it is your own output, from an earlier run if it is there. The sections at the end ("Existed before", "For other jobs", "Not checked", follow-ups) often hold what no other file has. Compare the list with the jobs that exist (`prompts/`): a job without a result is a gap in the review, so name it. If a result is for another commit than `context.md`, or older than its brief, say so and do not use it as proof for this commit.
+1. **Read every `step-results/*.md` completely**, each one to its last line. Leave out `verdict.md`: it is your own output, from an earlier run if it is there. The sections at the end ("Existed before", "For other jobs", "Not checked", follow-ups) often hold what no other file has. Compare the list with the jobs that exist (`prompts/`): a job without a result is a gap in the review, so name it. If a result is for another commit than `context.md`, or older than its brief, say so and do not use it as proof for this commit.
 
 2. **Make the list of all items**: findings, notes for other jobs, proposals, missing tests, texts to paste, open questions. Give each one its source. This list is your control: at the end, each item is in the review, joined with another item, or rejected with a reason.
 
@@ -38,7 +38,7 @@ The other sessions did not see each other. They found the same problem from diff
 
 ## The review
 
-Save it as `step-results/synthesize.md`. It replaces the general report format of the rules. Write for a person who decides about the merge and has not read the other files: explain the business effect first, and the code after it.
+Save it as `step-results/verdict.md`. It replaces the general report format of the rules. Write for a person who decides about the merge and has not read the other files: explain the business effect first, and the code after it.
 
 ```markdown
 # Review of !<number>: <title>

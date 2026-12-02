@@ -22,7 +22,7 @@
 
 ## Report
 
-Answer in the user's language, in the session, and save the same text as `step-results/<job>.md` in the context folder (`tmp/grill-mr/<mr-number>/step-results/<job>.md`). Save it once, when the work is complete, because the `synthesize` session starts when the file appears. If a discussion with the user changes a finding later, update the file too.
+Answer in the user's language, in the session, and save the same text as `step-results/<job>.md` in the context folder (`tmp/grill-mr/<mr-number>/step-results/<job>.md`). Save it once, when the work is complete, because the `verdict` session starts when the file appears. If a discussion with the user changes a finding later, update the file too.
 
 The first lines after the title are:
 
@@ -32,7 +32,7 @@ Highest severity caused by this MR: <blocker / critical / major / minor / none>
 Highest severity that existed before: <the same scale>
 ```
 
-The final verdict on the MR (`merge` or `no-merge`) comes from these lines of all the steps, and `synthesize` gives it. Do not give a merge verdict in your own step. Choose the severity by the effect, not by the verdict that you expect. Then:
+The final verdict on the MR (`merge` or `no-merge`) comes from these lines of all the steps, and only the `verdict` session gives it. Do not give a merge verdict in your own step. Choose the severity by the effect, not by the verdict that you expect. Then:
 
 1. Answer: one or two sentences that answer the question of the job.
 2. Findings, the worst first: what occurs, where (`file:line`), a concrete example, the evidence mark, and what to do. Use the severities in `rules.md`: `blocker`, `critical`, `major`, `minor`.

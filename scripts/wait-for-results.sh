@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Waits until every started job has saved its result, so that synthesize does not start too early. Uses no tokens.
+# Waits until every started job has saved its result, so that the verdict job does not start too early. Uses no tokens.
 set -euo pipefail
 
 DIR="${1:?Usage: $0 <context folder>}"
@@ -10,7 +10,7 @@ while true; do
 	for brief in "$DIR"/steps/*-brief.md; do
 		[ -e "$brief" ] || continue
 		job="$(basename "$brief" -brief.md)"
-		[ "$job" = synthesize ] && continue
+		[ "$job" = verdict ] && continue
 		# A result that is older than its brief is from an earlier run
 		[ "$DIR/step-results/$job.md" -nt "$brief" ] || waiting="$waiting $job"
 	done

@@ -13,8 +13,8 @@ SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(git rev-parse --show-toplevel)"
 DIR="$(cd "$DIR" && pwd)"
 mkdir -p "$DIR/steps" "$DIR/step-results"
-if [ "$JOB" = synthesize ] && [ -z "$(find "$DIR/steps" "$DIR/step-results" -name '*.md' ! -name 'synthesize*')" ]; then
-	echo "synthesize joins the results of other jobs: start at least one of them first" >&2
+if [ "$JOB" = verdict ] && [ -z "$(find "$DIR/steps" "$DIR/step-results" -name '*.md' ! -name 'verdict*')" ]; then
+	echo "The verdict job joins the results of other jobs: start at least one of them first" >&2
 	exit 5
 fi
 
@@ -46,7 +46,7 @@ done
 # A script file, not an inline command: nested quotes in --command are easy to break
 {
 	printf '#!/bin/zsh -l\ncd %q || exit 1\n' "$ROOT"
-	[ "$JOB" = synthesize ] && printf 'bash %q %q || exit 1\n' "$SKILL/scripts/wait-for-results.sh" "$DIR"
+	[ "$JOB" = verdict ] && printf 'bash %q %q || exit 1\n' "$SKILL/scripts/wait-for-results.sh" "$DIR"
 	printf 'exec %q %q --disallowedTools' "$CLAUDE" "Read $DIR/steps/$JOB-brief.md, then read the prompt it names and do that job."
 	printf ' %q' "${DENY[@]}"
 	echo
