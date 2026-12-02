@@ -49,7 +49,7 @@ The other sessions did not see each other. They found the same problem from diff
 
    For `no-merge`, list exactly what must change so that the verdict becomes `merge`. For `merge`, name the largest risk that stays. The row of a step without a usable result says **NO RESULT**.
 
-   The verdict answers one question for each kind of subject: can these commits be merged into the target branch as they are at the SHA? A branch without an MR gets the same verdict as an MR, and a missing MR, description or pipeline is not a reason for `no-merge`. For a range, the line directly below the heading "Verdict" is: "This is only about these <N> commits, not about the full branch."
+   The verdict answers one question for each kind of subject: can these commits be merged into the target branch as they are at the SHA? A branch without an MR gets the same verdict as an MR, and a missing MR, description or pipeline is not a reason for `no-merge`. If `context.md` warns about conflicts with the target, "Fix before the merge" starts with them, because somebody must resolve them and the result is then not the code that was reviewed. For a range, the line directly below the heading "Verdict" is: "This is only about these <N> commits, not about the full branch."
 
    The verdict is advice. People decide and merge.
 

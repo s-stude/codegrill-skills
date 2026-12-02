@@ -72,15 +72,18 @@ save_mr() {
 		MR_IDENTITY=$(identity < "$NEW/mr.json") && rm "$NEW/notes.json" && IID="$1"
 }
 
-# The open MRs of a branch. Sets OWN, and TARGET if the user did not give one
+MERGED=""    # "<number> <commit> <its commit in the target> <target>" for each merged MR of the branch
+# The MRs of a branch. Sets OWN, TARGET if the user did not give one, and MERGED
 find_own_mr() {
 	local list found
-	if ! list=$(glab api "$MRS?state=opened&per_page=100&source_branch=$(uri "$1")" 2>/dev/null) ||
+	if ! list=$(glab api "$MRS?state=all&per_page=100&source_branch=$(uri "$1")" 2>/dev/null) ||
 		! list=$(jq -c '[.[] | select(.source_project_id == .project_id)]' <<< "$list" 2>/dev/null); then
 		OWN="UNKNOWN, GitLab could not be read"
 		warn "GitLab could not be read, so an open MR of this branch can exist. Its text and comments are not here"
 		return
 	fi
+	MERGED=$(jq -r '.[] | select(.state == "merged") | "\(.iid) \(.sha) \(.squash_commit_sha // .merge_commit_sha // .sha) \(.target_branch)"' <<< "$list")
+	list=$(jq -c '[.[] | select(.state == "opened")]' <<< "$list")
 	jq -r '.[].iid' <<< "$list" > "$NEW/own-mr.txt"
 	found=$(jq -r --arg target "$TARGET" '.[] | select($target == "" or .target_branch == $target) | "\(.iid) \(.target_branch)"' <<< "$list")
 	case "$found" in
@@ -98,6 +101,30 @@ find_target() {
 	TARGET_SHA=$(commit_of "refs/remotes/origin/$TARGET") || stop "The branch $TARGET could not be fetched from origin: it does not exist, or there is no connection"
 	TARGET_LOCAL="yes, but git could not fetch it, so it can be out of date"
 	warn "origin/$TARGET could not be fetched. The base and each statement about $TARGET can be out of date"
+}
+
+# A squash merge leaves no trace in git: the commits of the branch still look new. Only the MR tells that they are in the target
+check_merged() {
+	local iid head landed target
+	while read -r iid head landed target; do
+		[ "$target" = "$TARGET" ] || continue
+		# The branch has merged the target since then, so the base has these commits and the diff is correct
+		[ "$SHA" = "$head" ] || ! have "$landed" || ! git merge-base --is-ancestor "$landed" "$BASE" || continue
+		if ! have "$head"; then
+			warn "!$iid of this branch is already merged into $TARGET, at a commit that is not local (${head:0:8}). A part of this change can be in $TARGET already"
+		elif git merge-base --is-ancestor "$SHA" "$head"; then
+			[ "$KIND" = range ] || stop "$SUBJECT is already in $TARGET: !$iid was merged with all its commits. To review them in spite of that, use: mr $iid"
+			warn "These commits are already in $TARGET: !$iid was merged with them"
+		elif git merge-base --is-ancestor "$head" "$SHA"; then
+			warn "!$iid is already merged into $TARGET with the commits up to ${head:0:8}, and they look new here. For only the later commits, use: range ${head:0:8}..${SHA:0:8}"
+		fi
+	done <<< "$MERGED"
+}
+
+warn_conflicts() {
+	local out
+	out=$(git merge-tree --write-tree --name-only --no-messages "$TARGET_SHA" "$SHA" 2>/dev/null) && return
+	[ $? -ne 1 ] || warn "The merge into $TARGET has conflicts in: $(tail -n +2 <<< "$out" | tr '\n' ' ')"
 }
 
 warn_uncommitted() {
@@ -138,6 +165,8 @@ branch_against_target() {
 	find_own_mr "$1"
 	find_target
 	BASE=$(git merge-base "$TARGET_SHA" "$SHA") || stop "$SUBJECT and $TARGET have no common commit"
+	check_merged
+	warn_conflicts
 	[[ "$OWN" =~ ^[0-9]+$ ]] || return 0
 
 	local iid="$OWN"
@@ -198,6 +227,7 @@ subject_range() {
 	find_target
 	[ "$(git merge-base "$TARGET_SHA" "$BASE" || true)" = "$(git merge-base "$TARGET_SHA" "$SHA" || true)" ] ||
 		stop "The range has commits of $TARGET: it goes over a merge of $TARGET, or it starts before the branch. Their changes would look like yours. Use a range after that point, or the full branch"
+	check_merged
 	warn_uncommitted "$PWD"
 }
 

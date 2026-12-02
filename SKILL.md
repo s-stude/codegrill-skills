@@ -48,7 +48,7 @@ Before an MR exists, one or two jobs are useful during the work: `history` and `
 
    - `--goal` is what the change must do, in the words of the user, with the path of the plan if there is one. Give it when you know it from the conversation, above all when there is no MR. Do not invent it: without a goal, the jobs use the commit messages, and they cannot say that a promise is missing.
    - `--target` is the branch to merge into. Without it, the script takes the target of the open MR of this branch, or `master`. An MR has its own target.
-   - Exit code 7 means that this subject cannot be reviewed, and the message says why. Do not choose another subject without asking. Exit code 6 is explained in "Files".
+   - Exit code 7 means that this subject cannot be reviewed, and the message says why. Do not choose another subject without asking. A common reason is a branch that is already merged. Exit code 6 is explained in "Files".
 
    Then read the list at the top of `context.md`, and tell the user in one or two lines: the subject, the commit, the number of commits, the base, the own MR, how many sessions you open (each one costs tokens), and each warning. Do not wait for an answer, except if a warning shows that this is not what the user asked for.
 
