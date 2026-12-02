@@ -113,18 +113,24 @@ check_merged() {
 		if ! have "$head"; then
 			warn "!$iid of this branch is already merged into $TARGET, at a commit that is not local (${head:0:8}). A part of this change can be in $TARGET already"
 		elif git merge-base --is-ancestor "$SHA" "$head"; then
-			[ "$KIND" = range ] || stop "$SUBJECT is already in $TARGET: !$iid was merged with all its commits. To review them in spite of that, use: mr $iid"
-			warn "These commits are already in $TARGET: !$iid was merged with them"
-		elif git merge-base --is-ancestor "$head" "$SHA"; then
+			# An open MR with the same commits means that they are proposed again, for example after a revert
+			[ "$KIND" = range ] || [[ "$OWN" =~ ^[0-9]+$ ]] ||
+				stop "$SUBJECT was already merged into $TARGET: !$iid had all its commits. To review them in spite of that, use: mr $iid"
+			warn "These commits were already merged into $TARGET with !$iid"
+		elif git merge-base --is-ancestor "$head" "$SHA" && ! git merge-base --is-ancestor "$head" "$BASE"; then
 			warn "!$iid is already merged into $TARGET with the commits up to ${head:0:8}, and they look new here. For only the later commits, use: range ${head:0:8}..${SHA:0:8}"
 		fi
 	done <<< "$MERGED"
 }
 
 warn_conflicts() {
-	local out
-	out=$(git merge-tree --write-tree --name-only --no-messages "$TARGET_SHA" "$SHA" 2>/dev/null) && return
-	[ $? -ne 1 ] || warn "The merge into $TARGET has conflicts in: $(tail -n +2 <<< "$out" | tr '\n' ' ')"
+	local out code=0
+	out=$(git -c core.quotePath=false merge-tree --write-tree --name-only --no-messages "$TARGET_SHA" "$SHA" 2>/dev/null) || code=$?
+	case $code in
+		0) ;;
+		1) warn "The merge into $TARGET has conflicts in: $(tail -n +2 <<< "$out" | tr '\n' ' ')" ;;
+		*) warn "Conflicts with $TARGET were not checked: git merge-tree failed, it needs git 2.38 or newer" ;;
+	esac
 }
 
 warn_uncommitted() {
@@ -158,6 +164,14 @@ subject_mr() {
 	else
 		TARGET_LOCAL="NO, git could not fetch it. The newest local copy is $(commit_of "refs/remotes/origin/$TARGET" || echo none), so a statement about the target branch can be out of date"
 	fi
+
+	# The merge status of a draft does not show a conflict
+	[ "$(jq -r .state "$NEW/mr.json")" = opened ] || return 0
+	if have "$SHA" && have "$TARGET_SHA"; then
+		warn_conflicts
+	elif jq -e .has_conflicts "$NEW/mr.json" > /dev/null; then
+		warn "The merge into $TARGET has conflicts. GitLab does not say in which files"
+	fi
 }
 
 # The common part of a local and a remote branch: $1 is the name, SHA is known
@@ -187,7 +201,8 @@ branch_against_target() {
 subject_branch() {
 	local name="${VALUE:-$(git symbolic-ref -q --short HEAD || true)}"
 	[ -n "$name" ] || stop "No branch is checked out here. Give a branch name or a range"
-	SHA=$(commit_of "refs/heads/$name") || stop "There is no local branch $name. For a branch in origin, use: remote $name"
+	# show-ref, because rev-parse also accepts "name~1"
+	git show-ref --verify --quiet "refs/heads/$name" && SHA=$(commit_of "refs/heads/$name") || stop "There is no local branch $name. For a branch in origin, use: remote $name"
 	SUBJECT="branch $name"; FOLDER="branch-$(LC_ALL=C; echo "${name//[^A-Za-z0-9._-]/-}")"
 
 	warn_uncommitted "$(git worktree list --porcelain | awk -v branch="branch refs/heads/$name" '/^worktree / { dir = substr($0, 10) } $0 == branch { print dir }')"
@@ -245,6 +260,7 @@ if have "$SHA" && have "$BASE"; then
 	LOCAL="yes"
 	git diff "$BASE" "$SHA" > "$NEW/diff.patch"
 	git -c core.quotePath=false diff --name-only "$BASE" "$SHA" > "$NEW/files.txt"
+	git -c core.quotePath=false diff --no-renames --name-only "$BASE" "$SHA" > "$NEW/paths.txt"
 	git log --format='%h %ad %an | %s%n%n%b' --date=short "$BASE..$SHA" > "$NEW/commits.txt"
 	COMMITS=$(git rev-list --count "$BASE..$SHA")
 else
@@ -255,6 +271,7 @@ else
 	glab api --paginate "$MRS/$IID/diffs?per_page=100" > "$NEW/diffs.json"
 	jq -r '.[] | "--- a/\(.old_path)\n+++ b/\(.new_path)\n\(.diff)"' "$NEW/diffs.json" > "$NEW/diff.patch"
 	jq -r '.[].new_path' "$NEW/diffs.json" > "$NEW/files.txt"
+	jq -r '.[] | .old_path, .new_path' "$NEW/diffs.json" | sort -u > "$NEW/paths.txt"
 	CUT=$(jq -r '.[] | select(.too_large or .collapsed) | .new_path' "$NEW/diffs.json" | tr '\n' ' ')
 	[ -z "$CUT" ] || LOCAL="$LOCAL. GitLab left out the diff of: $CUT"
 	rm "$NEW/diffs.json" "$NEW/commits.json"
@@ -288,7 +305,7 @@ GOAL_SOURCE="${GOAL:+the words of the user}"
 	printf '%s' "$WARNINGS"
 	echo "- Collected: $(date '+%Y-%m-%d %H:%M')"
 	echo
-	echo "Files here: diff.patch, files.txt ($(wc -l < "$NEW/files.txt" | tr -d ' ') changed), commits.txt${IID:+, notes.md (comments of the own MR), mr.json}"
+	echo "Files here: diff.patch, files.txt ($(wc -l < "$NEW/files.txt" | tr -d ' ') changed), paths.txt (the same with the old names of renamed files), commits.txt${IID:+, notes.md (comments of the own MR), mr.json}"
 	[ -z "$GOAL" ] || printf '\n## Goal (the words of the user)\n\n%s\n' "$GOAL"
 	[ -z "$DESCRIPTION" ] || printf '\n## Description of !%s (written by the author, a claim to check)\n\n%s\n' "$IID" "$DESCRIPTION"
 	[ -n "$GOAL_SOURCE" ] || { printf '\n## Commit messages (there is no other text about the goal)\n\n'; cat "$NEW/commits.txt"; }

@@ -30,8 +30,8 @@ The other sessions did not see each other. They found the same problem from diff
 
    Make one row for each step result: the highest severity that the step gave, the highest severity after your check (steps 4 and 5), the finding that decides it, and if this change causes it. Then apply the rule:
 
-   - `no-merge`: at least one step has a `blocker`, `critical` or `major` that this change causes, after your check.
-   - `merge`: all that this change causes is `minor`, or there is nothing.
+   - `no-merge`: at least one step has a `blocker`, `critical` or `major` that this change causes, after your check, or `context.md` warns about conflicts with the target.
+   - `merge`: all that this change causes is `minor`, or there is nothing, and there are no conflicts with the target.
 
    A `missing` test level thus always gives `no-merge`, also when all the other steps are clean. Say it in the first sentence of the verdict: "Tests are missing at <levels>, and they are possible." A result of `test-coverage` without the table of levels is from an old version of the prompt: decide the levels yourself with its rule.
 
@@ -49,7 +49,7 @@ The other sessions did not see each other. They found the same problem from diff
 
    For `no-merge`, list exactly what must change so that the verdict becomes `merge`. For `merge`, name the largest risk that stays. The row of a step without a usable result says **NO RESULT**.
 
-   The verdict answers one question for each kind of subject: can these commits be merged into the target branch as they are at the SHA? A branch without an MR gets the same verdict as an MR, and a missing MR, description or pipeline is not a reason for `no-merge`. If `context.md` warns about conflicts with the target, "Fix before the merge" starts with them, because somebody must resolve them and the result is then not the code that was reviewed. For a range, the line directly below the heading "Verdict" is: "This is only about these <N> commits, not about the full branch."
+   The verdict answers one question for each kind of subject: can these commits be merged into the target branch as they are at the SHA? A branch without an MR gets the same verdict as an MR, and a missing MR, description or pipeline is not a reason for `no-merge`. If `context.md` warns about conflicts with the target, "Fix before the merge" starts with them, because somebody must resolve them and the result is then not the code that was reviewed. "Conflicts were not checked" is an open check for a person. A range is not merged alone, so its conflicts are not checked. For a range, the line directly below the heading "Verdict" is: "This is only about these <N> commits, not about the full branch."
 
    The verdict is advice. People decide and merge.
 

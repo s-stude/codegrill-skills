@@ -11,6 +11,7 @@ SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 	exit 2
 }
 
+CLAUDE="$(type -P claude)" || { echo "claude is not on PATH" >&2; exit 4; }
 ROOT="$(git rev-parse --show-toplevel)"
 DIR="$(cd "$DIR" && pwd)"
 mkdir -p "$DIR/steps" "$DIR/step-results"
@@ -48,16 +49,14 @@ cat > "$DIR/steps/$JOB-brief.md" <<BRIEF
 The user's question, in their words: ${QUESTION:-none, the prompt has the question}
 BRIEF
 
-CLAUDE="$(type -P claude)" || { echo "claude is not on PATH" >&2; exit 4; }
-
 # An extra guard against the usual write commands, not a full lock: "glab mr --repo X merge" or "git -C . push" get through.
 # Only a read-only GitLab token (scope read_api) can stop all changes
 DENY=("Bash(*git push*)")
-for action in approve close create delete for merge note rebase reopen revoke subscribe todo unsubscribe update; do
+for action in accept approve close comment create del delete for merge new note rebase reopen revoke subscribe todo unsubscribe update; do
 	DENY+=("Bash(*glab mr $action*)")
 done
 for action in cancel delete retry run trigger; do
-	DENY+=("Bash(*glab ci $action*)")
+	DENY+=("Bash(*glab ci $action*)" "Bash(*glab pipe $action*)" "Bash(*glab pipeline $action*)")
 done
 for flag in "-X" "--method" "-f" "--raw-field" "-F" "--field" "--input" "--form"; do
 	DENY+=("Bash(*glab api* $flag*)")
@@ -65,7 +64,7 @@ done
 
 # A script file, not an inline command: nested quotes in --command are easy to break
 {
-	printf '#!/bin/zsh -l\ncd %q || exit 1\n' "$ROOT"
+	printf '#!%s -l\ncd %q || exit 1\n' "$([ -x /bin/zsh ] && echo /bin/zsh || echo /bin/bash)" "$ROOT"
 	[ "$JOB" = verdict ] && printf 'bash %q %q || exit 1\n' "$SKILL/scripts/wait-for-results.sh" "$DIR"
 	printf 'exec %q %q --disallowedTools' "$CLAUDE" "Read $DIR/steps/$JOB-brief.md, then read the prompt it names and do that job."
 	printf ' %q' "${DENY[@]}"

@@ -1,6 +1,6 @@
 ---
 name: grill-change
-description: Grill a change before it is merged - a GitLab merge request, a remote branch, a local branch, or some commits of a branch - with separate jobs - code review, test coverage, history (did we do this before), conflicts with other app areas, potential bugs, confusing UX, project docs. Each job is a prompt that a separate Claude reads and works on in its own agterm companion session. Use it when the user says "grill", "grill MR 160", "grill my branch", "grill origin/foo", "grill the last 3 commits", "check this from all sides", "is this branch ready for an MR", or asks one of the single questions about an MR, a branch or commits - "did we do this in the past", "what can this break", "do tests cover it", "is the UX confusing", "find bugs in this MR", "are the docs updated after this". Needs commits, so not for an idea, a task without code, or uncommitted changes. Not for answering reviewers' comments or fixing the pipeline, and not for opening an MR.
+description: Grill a change before it is merged - a GitLab merge request, a remote or local branch, or some commits - with separate jobs - code review, test coverage, history (did we do this before), conflicts with other app areas, potential bugs, confusing UX, project docs. Each job is a separate Claude in its own agterm companion session. Use it when the user says "grill", "grill MR 160", "grill my branch", "grill the last 3 commits", "check this from all sides", "is this branch ready for an MR", or asks one of the single questions about an MR, a branch or commits - "did we do this in the past", "what can this break", "do tests cover it", "is the UX confusing", "find bugs in this MR", "are the docs updated". Needs commits, so not for an idea or uncommitted changes. Not for a short review in the present session, answering reviewers' comments or fixing the pipeline, and not for opening an MR.
 ---
 
 # Grill a change
@@ -22,6 +22,10 @@ Each job is a prompt in `prompts/<job>.md`. A separate Claude in its own agterm 
 The final step, `verdict`, is one more companion. It reads all the results, writes one review of the change (`step-results/verdict.md`), and ends with its verdict: `merge` or `no-merge`, from the severity of each step result.
 
 Before an MR exists, one or two jobs are useful during the work: `history` and `conflicts` find a wrong direction while it is cheap to change. Run all the jobs once, before you open an MR.
+
+The verdict does not replace the final QA of the project: `merge` is not `pass`, because the jobs do not check the change in the real app.
+
+The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab` with a login to the GitLab of the project. If the context says that GitLab could not be read, check `jq` and `glab auth status` first.
 
 ## Steps
 
@@ -68,7 +72,7 @@ Before an MR exists, one or two jobs are useful during the work: `history` and `
 
    Show them to the user with their links and ask if you can close them. Close them only after a yes, with `agtermctl session close --undoable --target <id>`, because a conversation in them is lost. If the user wants to keep one, do not run that job again: they can ask the open session to do more.
 
-   Outside agterm, the script stops with exit code 3 and prints a command. Give it to the user: it starts the same Claude with the same prompt in another terminal.
+   Outside agterm, the script stops with exit code 3 and prints a command. Give it to the user: it starts the same Claude with the same prompt in another terminal. There, the scripts cannot see old sessions, so tell the user to close them before a new round: an old one could save its answer as a new result.
 
 5. **Start `verdict` last**, in the same way:
 
@@ -86,7 +90,7 @@ Everything about one subject is in its folder in `tmp/grill-change/`: `mr-<numbe
 
 | File | What |
 | --- | --- |
-| `context.md`, `diff.patch`, `files.txt`, `commits.txt` | the snapshot that all jobs read |
+| `context.md`, `diff.patch`, `files.txt`, `paths.txt`, `commits.txt` | the snapshot that all jobs read |
 | `mr.json`, `notes.md` | the MR and its comments. A branch has them only if it has an open MR, and a range never |
 | `past/<number>.md` and images | all conversations of the related past MRs, saved by the `history` job |
 | `steps/<job>-brief.md` | what the companion was asked to do: the paths and the user's question |

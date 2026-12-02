@@ -3,7 +3,7 @@
 set -euo pipefail
 
 DIR="${1:-}"
-[ -n "$DIR" ] && [ -f "$DIR/files.txt" ] || { echo "Usage: $0 <context folder>" >&2; exit 2; }
+[ -n "$DIR" ] && [ -f "$DIR/paths.txt" ] || { echo "Usage: $0 <context folder>" >&2; exit 2; }
 
 if [ -z "${GITLAB_HOST:-}" ]; then
 	echo "GITLAB_HOST is not set: the scripts use gitlab.com. For another GitLab, set GITLAB_HOST to its host name." >&2
@@ -25,9 +25,9 @@ unread=""
 : > "$OUT"
 for other in $open; do
 	[[ "$OWN" == *" $other "* ]] && continue
-	if paths=$(glab api --paginate "projects/$PROJECT/merge_requests/$other/diffs?per_page=100" 2>/dev/null | jq -r '.[].new_path' 2>/dev/null); then
+	if paths=$(glab api --paginate "projects/$PROJECT/merge_requests/$other/diffs?per_page=100" 2>/dev/null | jq -r '.[] | .old_path, .new_path' 2>/dev/null | sort -u); then
 		checked=$((checked + 1))
-		{ grep -Fxf "$DIR/files.txt" <<< "$paths" || true; } | sed "s/^/!$other /" >> "$OUT"
+		{ grep -Fxf "$DIR/paths.txt" <<< "$paths" || true; } | sed "s/^/!$other /" >> "$OUT"
 	else
 		unread="$unread !$other"
 	fi
