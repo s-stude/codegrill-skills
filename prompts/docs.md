@@ -12,6 +12,13 @@ Yours: every text in the repository that people or agents read as a description 
 This job proposes the changes. It does not edit the docs or the code, because the change belongs to its author.
 
 1. Write the facts that the change adds, changes or removes: rules, reasons, limits, names, files, commands, settings, API operations, formats.
+
+   Then make `work/docs/claims.md`, before you look for problems. It has one row for each claim of each line that the change wrote in a doc, in the order of the text. A row has the place, the claim, the state, and the line of code or the run that decides it. One sentence often has three claims, and the second half of a long sentence needs a row too. This list is your work and not a summary: fill it while you read the code.
+
+   ```bash
+   git diff -U0 "$BASE" "$SHA" -- '*.md' | grep '^+'
+   bash @@dir@@/scripts/collect-doc-lines.sh <run folder>    # the line numbers in the docs that the change moved
+   ```
 2. Search the docs at the SHA for each fact: the symbol, the file name, the number, the old and the new name, and the idea in the words of each language of the project. A rule is often described without the name of the function.
 
    ```bash
@@ -26,11 +33,23 @@ This job proposes the changes. It does not edit the docs or the code, because th
    | skills of the project for AI agents | step-by-step procedures |
    | `README.md` of a package or of a test suite | how to use that part |
    | Generated API docs and API collections | the operations of the API and their mandatory steps |
+   | Texts that the app itself uses as knowledge: the user guide of an AI chat, the guides for AI tools, texts of the API (`git grep -lI` without `'*.md'`) | what users and AI assistants are told about the app. Its source can be outside the repository: then say what must change there |
 
    For each changed rule or name, read also the comments and the test titles on its path in the code, and compare them with what the code does. A false comment there is one line for `code-review`, if it does not belong to a finding.
 
    Old plans, specs and decisions tell what was true then. Do not correct or remove them because the app changed.
-3. **Is it true?** Open each hit, read the full paragraph, and split it into its claims: one sentence can have three. Compare each claim with the code, also in the docs that the change wrote itself. Two sentences of one paragraph can contradict each other. Each claim is `true`, `false now`, `false before`, `missing` or `not checked`. If the doc has the correct rule and the code is wrong, the code must change, and not the doc.
+3. **Is it true?** Open each hit, read the full paragraph, and add its claims to `claims.md`. Each claim is `true`, `false now`, `false before`, `missing` or `not checked`. If the doc has the correct rule and the code is wrong, the code must change, and not the doc.
+
+   A text that sounds like the code is not yet true. Try to make each rule false:
+   - **Conditions:** write the conditions of the text next to the conditions of the code. Look for one that is only in the code: an offset, an equal date, a filter, a second kind of item. "Projects without an owner" is false if the code also takes folders.
+   - **Strong words:** "only", "all", "each", "never", "not used", "changes nothing else". Search for one case against it: each type, each mode, each caller. A rule for five screens needs a look at five screens.
+   - **Neighbours:** compare the claim with the sentences before and after it, and with other docs about the same rule. A later correction often has its own paragraph, and the old one stays.
+   - **Returned or shown:** "there is no value" can mean that the function returns none, or that the screen hides it. Say which one is true.
+   - **Versions and settings:** compare a version, a key or a command with the one that the project uses now. A true sentence about another version still sends the reader the wrong way.
+
+   If a rule gives a number, a date, a status or a choice, run the real function with two inputs that differ only in the condition of the text. A test of the author can have the same mistake.
+
+   **A false claim does not finish its paragraph.** Continue with the next one. Before you write the report, no row may be without a state. Open the rows `true` that you only read, and try the list above on those with a rule.
 4. **Must it be there?** Ask this for each text that the change adds, and for the text around each false claim:
    - Who needs it, and for which work?
    - Does it give a reason, a rule between two parts, a limit of old versions, or a procedure that this person needs? Then it stays, also if a comment or a test says it too.
@@ -60,6 +79,7 @@ This job proposes the changes. It does not edit the docs or the code, because th
 | --- | --- |
 | A text is false now: a rule, a right, a command, an owner, a name, and also only a line number or a count | `major` |
 | A necessary rule is nowhere, and the next person must find it again with much work | `major` |
+| The agent instructions do not send a person from a changed folder to the rules that are mandatory there | `major` |
 | A correct text that will get old, or two names for one thing without a wrong result | `minor`, only with the proof of step 4 or 5 |
 
 The `changelog` file is written at release time, so a missing line there is not a finding. If the user can see the change, propose one line for the next release in the style of that file.
@@ -90,6 +110,7 @@ Use the order and the form of the rules, with these additions:
 The paths are in the run folder. Do not make other files or folders there, except your result.
 
 - `evidence/docs/<file>.md.txt`: a text to paste that is too long for the report.
-- `work/docs/claims.md`: the facts, the claims and the names that you compared, with their state.
+- `evidence/docs/<claim>.ts`: a script that runs the real function for a claim.
+- `work/docs/claims.md`: the claims and the names that you compared, with their state and what decided it.
 - `work/docs/searches/`: saved results of searches.
 - `work/docs/head/`: a copy of the code at the SHA, if you need it. Try your texts only in a second copy, `work/docs/patched/`, because the first one must stay as the change is.
