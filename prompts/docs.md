@@ -82,7 +82,7 @@ Use the order and the form of the rules, with these additions:
   - A text that will get old: **The text copies** (the fact, and its place in the code). **It becomes false when** (the change). **Found by** (the test, or "nothing"). **Cost** (the edits that each such change needs). Say that it is true today.
   - A name: a small table with the place and the name that it uses, then the search and what it misses.
 - **Change needed:** the action of step 6, then the file and the section, then the old and the new text, ready to paste, in the language and style of that file. The texts are here and not in a separate list. If a text is longer than 15 lines, put it in `evidence/docs/`, and say here what it changes. One fact has one place, so change the existing sentence before you add a new one.
-- **Places checked:** a section after "Findings". A table with one claim in each row: the place, the claim, the state of step 3, and the action. A row with a finding has only the link. A row says the rule itself ("a task counts for each of its invoices"), and not its subject ("rules of invoices"). If one half was not compared, it is a row of its own with `not checked`.
+- **Places checked:** a section after "Findings". A table with one claim in each row: the place, the claim, the state of step 3, and the action. A row with a finding has only the link. A row says the rule itself ("a folder keeps its own rights"), and not its subject ("rights of folders"). If one half was not compared, it is a row of its own with `not checked`.
 - **For the next release:** the line for `changelog`, if there is one.
 
 ## Your files
