@@ -1,6 +1,6 @@
 ---
 name: ux
-description: Find what will confuse the user in an MR, a branch or some commits, propose what is better, and give a verdict about it. Use it for "is the UX confusing", "grill the UX". Needs commits. Not for a check in the real app.
+description: Find what is unclear or too much work for the user in an MR, a branch or some commits (confusing texts, different numbers for one thing, too many clicks or windows), propose a simpler way, and give a verdict about it. Use it for "is the UX confusing", "can it be simpler", "too many clicks", "grill the UX". Needs commits. Not for a check in the real app.
 ---
 
 # Grill the UX of a change
