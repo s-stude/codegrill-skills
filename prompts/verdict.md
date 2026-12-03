@@ -24,7 +24,7 @@ The paths are in the run folder. Do not make other files or folders there, excep
 
 4. **Settle the disagreements.** Results differ in facts, in severity, and in what to do.
    - Facts: check the code at the SHA, or run the case again. Say what is correct and who was wrong.
-   - Severity: do not take the average or the highest. Decide again from the effect on the user, how often it occurs, if there is a workaround, and if this change causes it. Use the severity scale in `rules.md`.
+   - Severity: do not take the average or the highest. Decide again with the questions in "The severity" of the rules, and if this change causes it. A warning text or a correct value in another place is not a reason for a lower severity. How often it occurs and the workaround go in the text of the finding.
    - Advice: choose one, and say why not the other.
    - **One severity is fixed, if `test-coverage` is in this review: a main feature (one that the goal names) without a test at a feasible level is always `major` and caused by this change.** This is a rule of the team, so do not lower it because the code is correct, the risk is small or another level covers it. You can only remove the finding with a fact: a test at this level exists and checks this feature, the level is not feasible for it, or the goal does not name it, by the rule in the prompt `test-coverage`. A `missing` test of another feature has the severity of its effect. If another step calls the same gap `minor`, the rule wins. Without `test-coverage` in this review, nobody decided which levels are feasible: do not do that job, and give a missing test that another step found the severity of its effect.
 
