@@ -51,7 +51,7 @@ The final verdict on the change (`merge` or `no-merge`) comes from these lines o
 6. **For other jobs** (if any).
 7. **What you did not check.** If a gap changes the answer, say it in the answer too.
 
-Without findings, leave out the table and say it in the answer. The extra parts that your prompt asks for stay, in the place that it names.
+Without findings, leave out the table and say it in the answer. The extra parts that your prompt asks for stay, in the place that it names, but never before "At a glance".
 
 ### The form of a finding
 
@@ -74,13 +74,17 @@ Without findings, leave out the table and say it in the answer. The extra parts 
 - The order stays the same: the problem, then the correction, then the code. A person who decides can stop after "Change needed", and a developer reads on.
 - If only developers have the problem, say that and name the cost for them. Do not invent a failure for the user.
 - If you must assume the expected result, decide it yourself instead of asking, and write "Assumption:" in "Change needed". If there is a second way to correct it, say which one you recommend.
-- A small finding can have one sentence for each part, and "Effect" and "Example" can be one part. A finding about docs, tests or history has the text, the missing test or the decision as its example.
+- A small finding can have one sentence for each part, and "Effect" and "Example" can be one part. A finding about docs, tests or history has the text, the missing test or the decision as its example. A missing test has its start state, its action and its exact expected result, there or behind a link in the same report.
+- **Do not write a risk as a defect.** If the code is correct now, the title says what is missing ("No test checks that..."), and "Effect" says what can go wrong later. If you changed the code to show something, say that first, and only then the wrong result.
+- "Change needed" is complete when the person who does it has no question: what to do, how, where, and how to see that it is done. A link to a file in `evidence/` is an addition and not the instruction.
 
 ### The language
 
 The user may not know this domain and reads in a terminal.
 
 - One sentence has one idea. Say who does what: "the server removes the dates", not "the cut data".
-- Use one word for one thing in the full report. Explain a word of the domain or the code where it occurs first: "the digest (the data that the AI gets)". Names of functions, fields and rights belong in "Where and why". If one thing has two names in the code, say it once.
+- Use one word for one thing in the full report. Explain a word of the domain or the code where it occurs first: "the digest (the data that the AI gets)". Names of functions, fields and rights belong in "Where and why", and in the input and expected result of a test case. If one thing has two names in the code, say it once.
+- Say only what you checked. "All", "none", "only" and "at all" need a check of each one. A number of passed tests needs the failures next to it, also when they existed before.
+- A control is enabled or disabled, a test passes or fails, a check was run or not run.
 - Write the full thought: "Pass `isLocal` to `canReadReportType` in the export window", not "Give `isLocal` too".
 - Make a report shorter with simpler sentences, and never without a case, a number, a code location or a limit of the evidence.

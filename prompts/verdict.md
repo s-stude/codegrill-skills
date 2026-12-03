@@ -43,7 +43,7 @@ The paths are in the run folder. Do not make other files or folders there, excep
 
    An ID is for one finding in all runs. A finding that is still there or open keeps its ID, also if its text or severity changes. A new one gets the next free number of its lens, after the number in the line "Highest IDs" at the end of the last verdict. If that line is not there, use the highest number in the whole file. Never use the ID of a fixed finding again. The IDs of `QA` follow the same rule.
 
-8. **Write the review** in the form below, all sections except "Result". Write the details first and the action items from them. Then go through the list from step 2, item by item and fact by fact, with the step file open next to your text. An item with an ID in the review can still have lost a second case, a code location or its fix. Add what is missing. For `bugs.md`, do this for each line of each finding.
+8. **Write the review** in the form below, all sections except "Result". Write the details first and the action items from them. Then go through the list from step 2, item by item and fact by fact, with the step file open next to your text. An item with an ID in the review can still have lost a second case, a code location or its fix. Add what is missing. For `bugs.md`, do this for each line of each finding, and for `test-coverage.md` for each line of each case.
 
 9. **Verdict.** Do this last, when the review is complete, and put it at the top of the file. The answer is `merge` or `no-merge`, nothing between them.
 
@@ -66,7 +66,7 @@ The paths are in the run folder. Do not make other files or folders there, excep
 
    "Lenses ran" has all lenses of this review, also those with a result in an older run. A lens without a usable result has "(no result)" after its name. "Lenses skipped" is "Not run on this commit" of your brief. If that is `none`, write "**Lenses skipped:** none" and leave out the line about the full review. The heading "Result" has only `MERGE` or `NO-MERGE`.
 
-   A `missing` test level always gives `no-merge`, also when all the other steps are clean. Say it in the first sentence of the verdict: "Tests are missing at <levels>, and they are possible." A result of `test-coverage` without the table of levels is from an old version of the prompt: decide the levels yourself with its rule.
+   A `missing` test level always gives `no-merge`, also when all the other steps are clean. Say it in the first sentence of the verdict: "No <level> test checks that <behaviour> ([TEST-1](#test-1)), and such a test is possible." A result of `test-coverage` without the table of levels is from an old version of the prompt: decide the levels yourself with its rule.
 
    **A step of this review without a usable result makes the review incomplete, and you must be loud about it.** No finding is not the same as no problem. The verdict is then `no-merge`, with the reason "the review is not complete", and not because of a defect. The first lines of the file, above everything else, and the last lines in the session are:
 
@@ -163,10 +163,17 @@ What is proved and what is not, and the table of the six levels: level, feasible
 ### TEST-1
 **<severity>, <blocks / caused by this change / existed before>: <title>.** What occurs.
 
-- Example:
+- Effect: what the code does now, and what a user gets if a later change breaks it and no test fails
+- Example: the links to the cases, and the break that no test found
+- Do: what to write, how (the test to copy, what is real and what is replaced), where (the test file), and what to check (the cases)
 - Where: file:line, evidence mark
-- Do:
-- Sources: jobs
+- Limits: what ran, and what the proposed test does not check
+- Sources: jobs, and the link to the proposed test
+
+### Missing test cases
+
+### Case 1
+<The full case of `test-coverage.md`, with the link to its TEST-n>
 
 ## Code
 ## Bugs
@@ -234,13 +241,14 @@ Highest IDs: <the highest number that was ever used for each lens and QA, for ex
 - Tell each finding once, in the lens where the work is, also when five steps found it. All other places link to the ID.
 - A finding that needs no work (an accepted loss, for example) has an ID and a section too, and no row in the action items. Say why it is accepted.
 - **Bugs keep all the details of `bugs.md`.** Start from its text and add what the other jobs and your own check found. Do not summarize it: keep the tables, numbers, conditions, code locations and the fix. Change only what your check showed to be wrong, and say so. Leave out a line of the form only if no source has anything for it. Bugs with different causes have their own sections, also when they are small. The developer must be able to repeat and correct the bug from this section alone.
+- **Missing tests keep all the details of `test-coverage.md`.** Keep each case with its start state, action, exact expected result, level, test file, test to copy and command, and write each case once. Change a case only if your check showed that it is wrong, and say so. Change the links from its findings to the `TEST-n`. A case keeps its number, but if an open case from an earlier run has the same one, give the new case the next free number and correct its links: a heading can be there only once. Keep the proof that a missing level is possible. Never replace a case with "add tests" or with only the link to the proposal: the contributor must be able to write the test from this review alone.
 - Put the text to paste in a code block. Put long proposals (test code, mock-ups) as a short summary and a relative link to the file in `evidence/` that has them. Never link to `work/`: if the only proof is there, copy it to `evidence/verdict/` and link to the copy.
 - The section "Since the last verdict" and the group and section "Open from earlier runs" are there only if the brief names a last verdict and they have something to say. A fixed or not correct finding has no details any more, so its ID has no link.
 - "Highest IDs" is the only memory of the IDs of closed findings. Copy the line from the last verdict and change only the numbers that this review made higher. Keep a lens that did not run or has no open finding.
 - A link to a file of another run starts with `../../run-NNN/`, for example `../../run-001/evidence/bugs/<bug>.ts`. Correct the links that you copy from a result or a verdict of another run: there, the same file is `../evidence/bugs/<bug>.ts`.
 - The order of the lenses is the same in the table and in the details: the lens that blocks first.
 
-Before you save, check that each link to an ID has its heading, that each ID of the details has a row or the reason why it has none, and that each linked file exists.
+Before you save, check that each link to an ID or a case has exactly one heading, that each ID of the details has a row or the reason why it has none, and that each linked file exists.
 
 Leave out a group, a lens section or a line of the summary that has nothing to say, but never "Lenses ran", "Lenses skipped", "Result", the table of lenses with all its rows, "Action items", "Not checked" and "About this review". If a lens has no section, its row has no link. Comprehensive means that no fact of a finding is lost, not that everything is repeated. The review becomes shorter because each finding is told once and in few words, never because a case, a code location, a cause or a fix is left out. There is no limit for the length of the details: only the part above them must be short.
 
