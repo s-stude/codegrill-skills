@@ -38,13 +38,28 @@ if [ -e "$DIR/step-results/$JOB.md" ]; then
 	mv "$DIR/step-results/$JOB.md" "$DIR/previous/$JOB-$(date +%Y%m%d-%H%M%S).md"
 fi
 
-# verdict waits for this line. The question can name another commit of the same change, such as its squash commit
-HEADER=""
-[ "$JOB" = verdict ] || HEADER="
+if [ "$JOB" = verdict ]; then
+	# The started lenses, also those without a result: verdict must not take "never started" for "failed"
+	started=""; left=""
+	for prompt in "$SKILL"/prompts/*.md; do
+		lens="$(basename "$prompt" .md)"
+		[ "$lens" != verdict ] || continue
+		if [ -e "$DIR/steps/$lens-brief.md" ]; then started="$started $lens"; else left="$left $lens"; fi
+	done
+	HEADER="
+5. The scope of this review:
+
+Lenses of this round:$started
+Not run on this commit:${left:- none}
+"
+else
+	# verdict waits for this line. The question can name another commit of the same change, such as its squash commit
+	HEADER="
 5. The first line after the title of your result. Copy it without changes, also if the question names another commit:
 
 Commit: $(sed -n 's/^- SHA: //p' "$DIR/context.md")
 "
+fi
 
 cat > "$DIR/steps/$JOB-brief.md" <<BRIEF
 # Brief: $JOB

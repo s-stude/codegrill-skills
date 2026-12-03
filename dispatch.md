@@ -1,6 +1,6 @@
 # Grill a change
 
-The skill that sent you here names the lenses. A lens is one of the jobs below, all except `verdict`.
+The skill that sent you here names the lenses to run. A lens is one of the jobs below, all except `verdict`.
 
 You are the dispatcher. You collect the context, start the companion sessions and give the user the links. You do not do the jobs.
 
@@ -16,9 +16,9 @@ Each job is a prompt in `prompts/<job>.md`. A separate Claude in its own agterm 
 | `ux` | Will it confuse the user, and what is better? |
 | `docs` | Do the project docs still tell the truth after it? |
 
-The final step, `verdict`, is one more companion. It reads all the results, writes one review of the change (`step-results/verdict.md`), and ends with its verdict: `merge` or `no-merge`, from the severity of each step result and the conflicts with the target. A missing result also gives `no-merge`.
+The final step, `verdict`, is one more companion. It reads all the results, writes one review of the change (`step-results/verdict.md`), and ends with its verdict: `merge` or `no-merge`, from the severity of each step result and the conflicts with the target. A started job without a result also gives `no-merge`. If only some lenses were started, the verdict is about these lenses, and it says so next to the result.
 
-Before an MR exists, one or two jobs are useful during the work: `history` and `conflicts` find a wrong direction while it is cheap to change. Run all the jobs once, before you open an MR.
+Some lenses are useful during the work and after corrections: `history` and `conflicts` find a wrong direction while it is cheap to change, and `@@skill:code-review@@` checks the corrected code. Run all of them (`@@skill:change@@`) before you open an MR, and one last time before the merge: only that gives a verdict without a scope.
 
 The verdict does not replace the final QA of the project: `merge` is not `pass`, because the jobs do not check the change in the real app.
 
@@ -38,7 +38,7 @@ The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab`
 
    Ask only if the words fit two subjects. Only commits can be grilled. If the user has only an idea or uncommitted changes, say that and stop.
 
-2. **Choose the jobs.** If the user names jobs, run those: `@@skill:change@@ 160 history ux` runs two. A question that fits one job runs only that job. In all other cases run all seven, for each kind of subject, and then `verdict`. Do not leave out a job because the change looks simple: `verdict` gives `no-merge` when a result is missing, and a job with nothing to find is short. After a run of some jobs, start `verdict` only if the user asks for one review. `@@skill:change@@ 160 verdict` joins the results that are already there.
+2. **Choose the jobs.** Run the lenses of the skill that sent you here. If the user names lenses, run those instead: `@@skill:change@@ 160 history ux` runs two. Do not leave out a lens because the change looks simple: a job with nothing to find is short. `verdict` always follows. `@@skill:change@@ 160 verdict` starts no lens and joins the results that are already there.
 
 3. **Collect the context once.** All jobs read the same snapshot, so they judge the same commit.
 

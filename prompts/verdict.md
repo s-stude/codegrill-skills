@@ -8,7 +8,7 @@ The other sessions did not see each other. They found the same problem from diff
 
 ## Steps
 
-1. **Read every `step-results/*.md` completely**, each one to its last line. Leave out `verdict.md`: it is your own output, from an earlier run if it is there. The sections at the end ("Existed before", "For other jobs", "Not checked", follow-ups) often hold what no other file has. Compare the list with the jobs that exist (`prompts/`). A job has **no usable result** if the file is missing, empty or cut off, is for another commit than `context.md`, or says itself that it could not do its work. Do not use such a result as proof, and do not do the missing job yourself.
+1. **Read every `step-results/*.md` completely**, each one to its last line. Leave out `verdict.md`: it is your own output, from an earlier run if it is there. The sections at the end ("Existed before", "For other jobs", "Not checked", follow-ups) often hold what no other file has. Compare the list with "Lenses of this round" in your brief: these jobs were started, and only they belong to this review. The jobs in "Not run on this commit" were not asked, so their missing files are not a gap in this round. A job of this round has **no usable result** if the file is missing, empty or cut off, is for another commit than `context.md`, or says itself that it could not do its work. Do not use such a result as proof, and do not do the missing job yourself.
 
 2. **Make the list of all items**: findings, notes for other jobs, proposals, missing tests, texts to paste, open questions. Give each one its source. Below each finding, list its facts: each failure case with its numbers, each code location, the cause, the effects, the proof of the expected result, and the fix with its conditions. This list is your control: at the end, each item and each of its facts is in the review, joined with the same item or fact from another job, or rejected with a reason.
 
@@ -18,7 +18,7 @@ The other sessions did not see each other. They found the same problem from diff
    - Facts: check the code at the SHA, or run the case again. Say what is correct and who was wrong.
    - Severity: do not take the average or the highest. Decide again from the effect on the user, how often it occurs, if there is a workaround, and if this change causes it. Use the severity scale in `rules.md`.
    - Advice: choose one, and say why not the other.
-   - **One severity is fixed: a test level that is feasible and `missing` is always `major` and caused by this change.** This is a rule of the team, so do not lower it because the code is correct, the risk is small or another level covers it. You can only remove the finding with a fact: a test at this level exists and proves the change, or the level is not feasible by the rule in the prompt `test-coverage`. If another step calls the same gap `minor`, the rule wins.
+   - **One severity is fixed, if `test-coverage` is in this round: a test level that is feasible and `missing` is always `major` and caused by this change.** This is a rule of the team, so do not lower it because the code is correct, the risk is small or another level covers it. You can only remove the finding with a fact: a test at this level exists and proves the change, or the level is not feasible by the rule in the prompt `test-coverage`. If another step calls the same gap `minor`, the rule wins. Without `test-coverage` in this round, nobody decided which levels are feasible: do not do that job, and give a missing test that another step found the severity of its effect.
 
 5. **Check what carries the verdict.** Verify each `blocker`, `critical` and `major` yourself, in the code or with a run. Do no other new research: if something is missing, write it as "not checked".
 
@@ -33,9 +33,19 @@ The other sessions did not see each other. They found the same problem from diff
    - `no-merge`: at least one step has a `blocker`, `critical` or `major` that this change causes, after your check, or `context.md` warns about conflicts with the target.
    - `merge`: all that this change causes is `minor`, or there is nothing, and there are no conflicts with the target.
 
-   A `missing` test level thus always gives `no-merge`, also when all the other steps are clean. Say it in the first sentence of the verdict: "Tests are missing at <levels>, and they are possible." A result of `test-coverage` without the table of levels is from an old version of the prompt: decide the levels yourself with its rule.
+   **The result has a scope if some lenses were not run.** The team runs some lenses during the work and after corrections, and all of them before the merge. So a lens that was not run does not block and is not a reason for `no-merge`. But `merge` then says only that these lenses found nothing that blocks, and the reader must see that in the heading and in the line below it:
 
-   **A step without a usable result makes the review incomplete, and you must be loud about it.** No finding is not the same as no problem. The verdict is then `no-merge`, with the reason "the review is not complete", and not because of a defect. The first lines of the file, above everything else, and the last lines in the session are:
+   ```markdown
+   ## Result: MERGE (only bugs, code-review)
+
+   Not run on this commit: conflicts, docs, history, test-coverage, ux. This is not a full review: run all lenses before the merge.
+   ```
+
+   If "Not run on this commit" is `none`, the heading has no scope and that line is not there.
+
+   A `missing` test level always gives `no-merge`, also when all the other steps are clean. Say it in the first sentence of the verdict: "Tests are missing at <levels>, and they are possible." A result of `test-coverage` without the table of levels is from an old version of the prompt: decide the levels yourself with its rule.
+
+   **A step of this round without a usable result makes the review incomplete, and you must be loud about it.** No finding is not the same as no problem. The verdict is then `no-merge`, with the reason "the review is not complete", and not because of a defect. The first lines of the file, above everything else, and the last lines in the session are:
 
    ```text
    ⚠️ THE REVIEW IS NOT COMPLETE: <job>, <job> gave no usable result (<why>).
@@ -62,7 +72,9 @@ Save it as `step-results/verdict.md`. It replaces the general report format of t
 
 <the warning block, if the review is not complete>
 
-## Result: <MERGE / NO-MERGE>
+## Result: <MERGE / NO-MERGE><, if some lenses were not run: (only <lenses of this round>)>
+
+<"Not run on this commit: ...", if some lenses were not run>
 
 **<Why, in one or two sentences.>**
 
@@ -72,7 +84,7 @@ Save it as `step-results/verdict.md`. It replaces the general report format of t
 - **What it costs:** what the user loses, and the workaround.
 - **What is safe:** what the steps checked and found correct.
 - **What stays wrong:** the worst problem that existed before.
-- **Main unknown:** the largest risk that nobody checked.
+- **Main unknown:** the largest risk that nobody checked. With a scope, this can be a lens that was not run.
 
 | Lens | In the step's result | After the check | Blocks | In short |
 | --- | --- | --- | --- | --- |
@@ -144,10 +156,10 @@ What is proved and what is not, and the table of the six levels: level, feasible
 | Topic, with the ID | What differed | Decision and why |
 
 ## About this review
-Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with a usable result>. Without: <the others, or "none">.
+Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with a usable result>. Without: <the other lenses of this round, or "none">. Not run on this commit: <from your brief>.
 ```
 
-**The lenses.** Each step has one, and `QA` is for the checks of a person (step 6), which has no step: its row says "not checked" or "checked", and it never blocks.
+**The lenses.** The table in the review has a row for each lens of this round and for `QA`, and no row for a lens that was not run. Each step has one, and `QA` is for the checks of a person (step 6), which has no step: its row says "not checked" or "checked", and it never blocks.
 
 | Lens | Step | ID | Also holds |
 | --- | --- | --- | --- |
