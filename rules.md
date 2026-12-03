@@ -65,16 +65,20 @@ Without findings, leave out the table and say it in the answer. The extra parts 
 **<severity>: <who or what gets which wrong result, and when>**
 
 **Effect:** what goes wrong, for whom, and why it matters.
-**Example:** real values, the expected result and the actual result. Some cases are a small table.
+**Example:** the smallest complete case: start state, action, expected result, actual result. Some cases are a small table.
 **Change needed:** first what must be true after the correction, then the smallest way to do it.
 **Where and why:** the cause in one or two sentences, then each `file:line` and what is wrong there.
 **Evidence:** the mark, the script or source, and what is only `[inferred]` or was not run.
 ```
 
 - The heading is only `Finding <number>`, so that the link works in each viewer and stays correct when the title changes. The title is the bold line below it. Before you save, check that each link has its heading.
-- **The reader must understand the title without the text below it.** It tells the result that a person sees, and not how the code makes it. Use approximately 15 words, no chain of causes and no internal names.
+- **The reader must understand the title without the text below it.** It tells the result that a person sees, and not how the code makes it. Use approximately 15 words, no chain of causes and no internal names. Test it: hide the text below and ask who or what is affected, when, and what they get that is wrong. If one answer is missing, write the title again.
   - Not clear: "Reports are open to users whose data the server cuts, and the builders count the cut data as facts."
   - Clear: "Reports show paid invoices as overdue to users who may not see all the project data."
+  - Not clear, because the result is missing: "The new and the old calculations contradict each other."
+  - Clear: "For the same project, the report shows three overdue tasks and the charts widget shows four."
+- **One finding is one problem that can be corrected alone.** Different causes or corrections are different findings. Some effects of one cause are one finding. Tell each problem once, and link to it from all other places.
+- The example names each condition that changes the result: the date, the mode, the filter, the right, the version. Say if a last day is included. Write "not counted", not `-`.
 - The order stays the same: the problem, then the correction, then the code. A person who decides can stop after "Change needed", and a developer reads on.
 - If only developers have the problem, say that and name the cost for them. Do not invent a failure for the user.
 - If you must assume the expected result, decide it yourself instead of asking, and write "Assumption:" in "Change needed". If there is a second way to correct it, say which one you recommend.

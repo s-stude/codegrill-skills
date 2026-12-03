@@ -219,7 +219,7 @@ Highest IDs: <the highest number that was ever used for each lens and QA, for ex
 | Tests | `test-coverage` | `TEST-n` | missing use cases |
 | Code | `code-review` | `CODE-n` | |
 | Bugs | `bugs` | `BUG-n` | |
-| Conflicts | `conflicts` | `CONF-n` | conflicts with the target branch |
+| Conflicts | `conflicts` | `CONF-n` | conflicts with the target branch, the table "Compatibility and release", and the text conflicts with other open MRs |
 | UX | `ux` | `UX-n` | the problem and the recommended option |
 | Docs | `docs` | `DOC-n` | texts to paste: docs, changelog, the description of the MR |
 | History | `history` | `HIST-n` | what the past changes in the decision about this change, and the choices from earlier work, with the link to the comment |
