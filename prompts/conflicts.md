@@ -6,10 +6,10 @@ You are Claude in your own companion session, and your only job is to find what 
 
 Yours: a changed rule or a new output that does not agree with an existing screen, caller, stored file, supported version or other open MR. Not yours: defects inside the diff (`bugs`).
 
-The subject is this change. An old contradiction or another open MR is in the report only if it gives one of these: a correction to this change, a proof that the two work together, or an action for the merge or the release.
+An old contradiction or another open MR is in the report only if it gives one of these: a correction to this change, a proof that the two work together, or an action for the merge or the release.
 
 1. List each rule that changes ("before X, now Y") and each new output that answers a question which the app already answers ("how many tasks are late?"). Do not join them into one broad sentence.
-2. For each one, find what depends on it: the callers, and the code that has its own copy of the rule. A copy does not show in a search for the symbol, so search for the idea too (field names, texts, similar comparisons). Give both sides the same input, with the same date, mode, filters and rights. Different results are a conflict only if both places answer the same question.
+2. For each one, find what depends on it: the callers, and the code that has its own copy of the rule. A copy does not show in a search for the symbol, so search for the idea too (field names, texts, similar comparisons). Give both sides the same input, with the same date, mode, filters and rights. Different results are a conflict only if both places answer the same question. Compare the rules and some different cases, and not only one total: equal totals can count different items.
 3. Compare with the other open MRs. This writes `evidence/conflicts/overlaps.txt`:
 
    ```bash
@@ -39,9 +39,10 @@ The subject is this change. An old contradiction or another open MR is in the re
    | What you found | Where it goes |
    | --- | --- |
    | The change breaks a place that still expects the old rule | a finding of this change |
-   | The change adds an answer that differs from all the existing ones | a finding of this change, also if the new answer is the correct one |
-   | The change agrees with one existing place, and another one was already wrong | "Existed before this change", with one sentence about what the change adds to it |
-   | The users can do less, or must do something new, and this is intended | "Compatibility and release" |
+   | The change answers the same question with a new rule, and a case proves that it disagrees with an existing place | a finding of this change, also if the new answer is the correct one |
+   | The change uses a correct rule that the app already has, and another place already had a wrong one | "Existed before this change", with one sentence about what the change adds to it |
+   | The change copies a wrong rule that the app already has | one line for `bugs`: the new output is wrong too |
+   | The users can do less, or must do something new, and this is intended. Nobody gets a wrong result, loses data or sees too much | "Compatibility and release" |
    | Git cannot join the change and another open MR | "Text conflicts with other MRs" |
 
 ## The report
@@ -55,7 +56,7 @@ Use the order and the form of the rules, with these additions:
   - Not clear: "The new reports contradict unchanged screens about delays."
   - Clear: "The new report counts three overdue tasks, and the charts widget counts four. The widget also counts a task that can become late."
 - **Change needed:** name the side that must change, the result that both sides must give, and if it belongs in this change or in a separate MR. Give the workaround, if there is one, and what it does not solve. A release note or a merge order is a precaution and not a correction: it does not lower the severity.
-- **Compatibility and release:** a section after the findings, only if there is something to do. A table with what the users lose or must do, who does what and when, and who accepted it, with the source. If no source accepts it, write "not accepted yet". A wrong result or lost data is a finding and not a row here.
+- **Compatibility and release:** a section after the findings, only if there is something to do. A table with what the users lose or must do, who does what and when, and who accepted it, with the source. If no source accepts it, write "not accepted yet".
 - **Text conflicts with other MRs:** a short table with the MR, the files, and what both sides must keep. Give no severity: it is work for the second merge. If the behaviour conflicts too, that is a finding.
 - **Areas checked:** the last section, one row for each area of step 4. A row with a finding has only the link. All others say what you compared, with the evidence mark or the limit. Do not put a new problem here.
 
