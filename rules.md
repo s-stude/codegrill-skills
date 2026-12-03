@@ -33,7 +33,12 @@ A script can have another extension than in the list. A second try uses the same
 
 Answer in the user's language, in the session, and save the same text as `step-results/<job>.md` in the run folder (your brief has the full path). Save it when the work is complete: write `step-results/<job>.md.tmp` first, check it, then rename it with `mv`, because the `verdict` session starts when the file appears.
 
-**The check is a step of its own.** Read the draft from the file as a person who did not do the work. For each fact (a number, a `file:line`, a name, a command, "the server answers", "no test"), open its source again, and do not trust your memory. Correct the fact, make it narrower, or mark it `[inferred]`. Look for what happens in the cases that you did not follow to the end.
+**The check is a step of its own.** Read the draft from the file as a person who did not do the work. For each fact (a number, a `file:line`, a name, a command, "the server answers", "no test"), open its source again, and do not trust your memory. Correct the fact, make it narrower, or mark it `[inferred]`. Look for what happens in the cases that you did not follow to the end. Then check the report as a whole:
+
+- Count each number again in the evidence file, and look for two sentences that contradict each other.
+- For each "works", "is correct" or "agrees", name the cases that you checked, or make the sentence narrower.
+- Repeat each example only with what the report says. If a start date or a right is missing there, the reader gets another result.
+- If a file that you can read settles an `[inferred]` claim, read it now. `[inferred]` is for what you cannot check, and not for what you did not check.
 
 If a discussion with the user changes a finding later, update the file too.
 
@@ -73,10 +78,10 @@ Without findings, leave out the table and say it in the answer. The extra parts 
 
 - The heading is only `Finding <number>`, so that the link works in each viewer and stays correct when the title changes. The title is the bold line below it. Before you save, check that each link has its heading.
 - **The reader must understand the title without the text below it.** It tells the result that a person sees, and not how the code makes it. Use approximately 15 words, no chain of causes and no internal names. Test it: hide the text below and ask who or what is affected, when, and what they get that is wrong. If one answer is missing, write the title again.
-  - Not clear: "Reports are open to users whose data the server cuts, and the builders count the cut data as facts."
-  - Clear: "Reports show paid invoices as overdue to users who may not see all the project data."
+  - Not clear: "The folder tree is built from the cached list, and the cache ignores the moved parent."
+  - Clear: "After a user moves a folder, its projects stay in the old place until a restart."
   - Not clear, because the result is missing: "The new and the old calculations contradict each other."
-  - Clear: "For the same project, the report shows three overdue tasks and the charts widget shows four."
+  - Clear: "For the same invoice, the card shows 120 and the list of invoices shows 100."
 - **One finding is one problem that can be corrected alone.** Different causes or corrections are different findings. Some effects of one cause are one finding. Tell each problem once, and link to it from all other places.
 - The reader can repeat the example from the text alone. A script is the proof, and not the place where the data is. Keep the start data apart from the actions.
 - The example names each condition that changes the result: the date, the mode, the filter, the right, the version. Say if a last day is included. Write "not counted", not `-`.
