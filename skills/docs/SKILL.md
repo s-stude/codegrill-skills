@@ -1,6 +1,6 @@
 ---
 name: docs
-description: Find the project docs that an MR, a branch or some commits make wrong or incomplete, with texts to paste, and give a verdict about it. Use it for "are the docs updated", "grill the docs". Needs commits.
+description: Find which project docs must be added, corrected or removed because of an MR, a branch or some commits, and which names or places in the code must be clearer so that the docs do not get old, and give a verdict about it. Use it for "are the docs updated", "grill the docs", "are the names consistent". Needs commits.
 ---
 
 # Grill the project docs after a change

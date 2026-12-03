@@ -14,7 +14,7 @@ Each job is a prompt in `prompts/<job>.md`. A separate Claude in its own agterm 
 | `conflicts` | What does it break in app areas it does not touch? |
 | `bugs` | How can the changed code itself fail? |
 | `ux` | What is unclear or too much work for the user, and how can it be simpler? |
-| `docs` | Do the project docs still tell the truth after it? |
+| `docs` | Which docs must be added, corrected or removed, and what can better names and places in the code tell instead? |
 
 The final step, `verdict`, is one more companion. It reads the results, writes one review of the change (`step-results/verdict.md`), and ends with its verdict: `merge` or `no-merge`, from the severity of each step result and the conflicts with the target. A started job without a result also gives `no-merge`. If only some lenses were started, the verdict is about these lenses, and it names the lenses that ran and were skipped directly above the result.
 
