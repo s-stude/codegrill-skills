@@ -11,7 +11,7 @@
 - `evidence/<job>/`: what the report links to. A report never links to `work/`, because that folder can be deleted later.
 - `work/<job>/`: everything else, such as copies of the code and downloaded data. Leave it there when you finish.
 
-A script can have another extension than in the list. A second try uses the same folders: empty them first, and do not make `head2` or `run2`. A script in `evidence/` must be usable without the present content of `work/`: its first lines give the commit, the place in a copy of the code where it must be, and the command. A test file there ends with `.txt`, so that a test command of the project does not find it.
+A script can have another extension than in the list. A second try uses the same folders: empty the one in `work/` first, and do not make `head2` or `run2`. Do not delete or change a file in `evidence/` that a saved report links to, also an older verdict of the same run: save a new version with another name. A script in `evidence/` must be usable without the present content of `work/`: its first lines give the commit, the place in a copy of the code where it must be, and the command. A test file there ends with `.txt`, so that a test command of the project does not find it.
 
 **Do not read other runs.** The folders `run-NNN` next to yours have the results of other runs, for this or another commit. Your result must be independent of them, because the team compares both. Only the `verdict` session reads files there: those that its brief names, and the evidence that they link to.
 
