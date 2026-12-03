@@ -22,13 +22,13 @@ The other sessions did not see each other. They found the same problem from diff
 
 5. **Check what carries the verdict.** Verify each `blocker`, `critical` and `major` yourself, in the code or with a run. Do no other new research: if something is missing, write it as "not checked".
 
-6. **List what a person must still check.** List the effects of the diff: what a user, another program or the stored data gets from the change. For each one, say if the proof was done at this SHA and by whom (a step that ran it, or the author with evidence). The jobs read code and run small tests, so the check in the real app and the run on a real database are usually open. An open check does not change the verdict, but the reader must see it directly below the verdict.
+6. **List what a person must still check.** List the effects of the diff: what a user, another program or the stored data gets from the change. For each one, say if the proof was done at this SHA and by whom (a step that ran it, or the author with evidence). The jobs read code and run small tests, so the check in the real app and the run on a real database are usually open. An open check does not change the verdict, but the reader must see it directly below the list of what blocks.
 
-7. **Write the review** in the form below, all sections except "Verdict". Then go through the list from step 2 and check that no item is lost.
+7. **Write the review** in the form below, all sections except "Result". Write the details first and the action items from them. Then go through the list from step 2 and check that no item is lost.
 
 8. **Verdict.** Do this last, when the review is complete, and put it at the top of the file. The answer is `merge` or `no-merge`, nothing between them.
 
-   Make one row for each step result: the highest severity that the step gave, the highest severity after your check (steps 4 and 5), the finding that decides it, and if this change causes it. Then apply the rule:
+   Make one row for each step result in the table of lenses: the highest severity caused by this change that the step gave, the same after your check (steps 4 and 5), if it blocks, and the finding that decides it. Then apply the rule:
 
    - `no-merge`: at least one step has a `blocker`, `critical` or `major` that this change causes, after your check, or `context.md` warns about conflicts with the target.
    - `merge`: all that this change causes is `minor`, or there is nothing, and there are no conflicts with the target.
@@ -45,69 +45,128 @@ The other sessions did not see each other. They found the same problem from diff
 
    Then give the rest of the review as usual, and say which verdict the steps with a result would give.
 
-   A problem that existed before the change does not count, also when it is serious, with two exceptions: the change makes it worse, or it promises to solve it and does not. A promise is what the words of the user, the plan, the description or the task say clearly, not what a short title or a commit message could mean. Many `minor` findings do not add up to a `major`. If you changed the severity of a step, the row says why, because that change can turn the verdict. Never change a severity to get a verdict that feels right: if the rule gives a wrong answer, keep the answer of the rule and write your objection below it.
+   A problem that existed before the change does not count, also when it is serious, with two exceptions: the change makes it worse, or it promises to solve it and does not. A promise is what the words of the user, the plan, the description or the task say clearly, not what a short title or a commit message could mean. Many `minor` findings do not add up to a `major`. If you changed the severity of a step, its row says why, because that change can turn the verdict. Never change a severity to get a verdict that feels right: if the rule gives a wrong answer, keep the answer of the rule and write your objection below it.
 
-   For `no-merge`, list exactly what must change so that the verdict becomes `merge`. For `merge`, name the largest risk that stays. The row of a step without a usable result says **NO RESULT**.
+   For `no-merge`, list exactly what must change so that the verdict becomes `merge`: these are the items of "Must do". For `merge`, name the largest risk that stays. The row of a step without a usable result says **NO RESULT**.
 
-   The verdict answers one question for each kind of subject: can these commits be merged into the target branch as they are at the SHA? A branch without an MR gets the same verdict as an MR, and a missing MR, description or pipeline is not a reason for `no-merge`. If `context.md` warns about conflicts with the target, "Fix before the merge" starts with them, because somebody must resolve them and the result is then not the code that was reviewed. "Conflicts were not checked" is an open check for a person. A range is not merged alone, so its conflicts are not checked. For a range, the line directly below the heading "Verdict" is: "This is only about these <N> commits, not about the full branch."
+   The verdict answers one question for each kind of subject: can these commits be merged into the target branch as they are at the SHA? A branch without an MR gets the same verdict as an MR, and a missing MR, description or pipeline is not a reason for `no-merge`. If `context.md` warns about conflicts with the target, "Must do" starts with them, because somebody must resolve them and the result is then not the code that was reviewed. "Conflicts were not checked" is an open check for a person. A range is not merged alone, so its conflicts are not checked. For a range, the line directly below the heading "Result" is: "This is only about these <N> commits, not about the full branch."
 
    The verdict is advice. People decide and merge.
 
 ## The review
 
-Save it as `step-results/verdict.md`. It replaces the general report format of the rules. Write for a person who decides about the merge and has not read the other files: explain the business effect first, and the code after it.
+Save it as `step-results/verdict.md`. It replaces the general report format of the rules. Write for a person who decides about the merge and has not read the other files. The first screen answers "can we merge it?", the second "who does what?", and the rest is only for the person who does one of the items. Explain the business effect first, and the code after it.
 
 ```markdown
 # Review of <!number: title, or the Subject of context.md>
 
 <the warning block, if the review is not complete>
 
-Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with a usable result>. Without: <the others, or "none">.
+## Result: <MERGE / NO-MERGE>
 
-## Verdict: <merge / no-merge>
-Why, in two to four sentences. For no-merge: what must change. For merge: the largest risk that stays.
+**<Why, in one or two sentences.>**
 
-| Step | Severity in the result | After the check | Decided by | Caused by this change |
+**To change the result to MERGE:** <the IDs of "Must do", with links. Only for NO-MERGE.>
+
+- **What gets better:** for the user, with one example.
+- **What it costs:** what the user loses, and the workaround.
+- **What is safe:** what the steps checked and found correct.
+- **What stays wrong:** the worst problem that existed before.
+- **Main unknown:** the largest risk that nobody checked.
+
+| Lens | In the step's result | After the check | Blocks | In short |
 | --- | --- | --- | --- | --- |
+| [Tests](#tests) | major | **major** | **yes** | one sentence, and the ID that decides |
 
-### A person must check before the merge
-The open checks from step 6: what to do, and what result to expect.
+## Action items
+
+Each ID is a link to the details.
+
+### 1. Must do: blocks the merge
+| ID | Lens | What | Who |
+
+### 2. A person must check before the merge
+These checks do not change the result of this review. If one of them fails, stop the merge.
+| ID | Lens | What | Expected | Who |
+
+### 3. Good to add to this change: optional
+| ID | Lens | What | Who |
+
+### 4. Decisions for the team
+| ID | Lens | Question | Recommended |
+
+### 5. Later
+| ID | Lens | What | Who | Where |
+
+---
+
+# Details
 
 ## What the change does
-What was wrong for the user, what changes, and if it reaches its goal. Include the history if it explains the change.
-
-## Fix before the merge
-## Good to add to this change
-## Fix later
-## Existed before this change
-For each finding: severity, title, what occurs with one example, where (file:line), evidence mark, what to do, sources (jobs).
+What was wrong for the user, what changes, and if it reaches its goal.
 
 ## Tests
-The table of the six levels (feasible, state, test), what is proved, what is not, missing use cases, and the tests to add in order of risk.
+What is proved and what is not, and the table of the six levels: level, feasible, proof, state with the ID.
 
+### TEST-1
+**<severity>, <blocks / caused by this change / existed before>: <title>.** What occurs.
+
+- Example:
+- Where: file:line, evidence mark
+- Do:
+- Sources: jobs
+
+## Code
+## Bugs
+## Conflicts
 ## UX
-Only if there is something to decide: the problem and the recommended option.
-
 ## Docs
-The places to update, with the text to paste.
-
-## From the past
-What to carry over from earlier MRs, with the link to the comment.
+## History
+## QA
+### QA-1
+### Not checked
 
 ## Disagreements between the results
-What differed, what you decided, and why.
+| Topic, with the ID | What differed | Decision and why |
 
-## Not checked
-What nobody checked, and which of these gaps is a real risk.
-
-## Actions
-A numbered list: what, who (author, reviewer, team decision), when (before the merge, separate MR).
+## About this review
+Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with a usable result>. Without: <the others, or "none">.
 ```
 
-"Fix before the merge" has only what blocks, so it is empty when the verdict is `merge`. Cheap items that do not block go to "Good to add to this change".
+**The lenses.** Each step has one, and `QA` is for the checks of a person (step 6), which has no step: its row says "not checked" or "checked", and it never blocks.
 
-Leave out a section that has nothing to say, but never "Verdict", "Not checked" and "Actions". Put long proposals (test code, mock-ups) as a short summary and the path of the result file that has them. Comprehensive means that nothing important is lost, not that everything is repeated: the review must be much shorter than all the results together.
+| Lens | Step | ID | Also holds |
+| --- | --- | --- | --- |
+| Tests | `test-coverage` | `TEST-n` | missing use cases |
+| Code | `code-review` | `CODE-n` | |
+| Bugs | `bugs` | `BUG-n` | |
+| Conflicts | `conflicts` | `CONF-n` | conflicts with the target branch |
+| UX | `ux` | `UX-n` | the problem and the recommended option |
+| Docs | `docs` | `DOC-n` | texts to paste: docs, changelog, the description of the MR |
+| History | `history` | `HIST-n` | the history that explains the change, and what to carry over from earlier MRs, with the link to the comment |
+| QA | none | `QA-n` | "Not checked": what nobody checked, and which of these gaps is a real risk |
 
-In the session, give the findings to fix before the merge, the actions and the path of the full review. End with the verdict and its table, so that it is the last thing the user reads.
+**The action items:**
+
+- **The result and the list cannot contradict each other.** `NO-MERGE` has at least one item in "Must do", and `MERGE` has none. An item that does not block is never in "Must do", also when it is cheap. Do not write "recommended before the merge": an item blocks, or it is optional.
+- If a step has no usable result, "Must do" has a row `RUN-1` without a link: run the job again, with the command of the warning block. Conflicts with the target come first in all other cases.
+- One row is one piece of work for one person, in one short sentence. The reason, the example and the code are in the details.
+- The order is the time, and the lens is a column. Inside a group, put the most important item first.
+- "Where" in "Later" is a separate MR, a separate task or the backlog. Give the items that belong in one MR the same name there.
+- An item is in one group only. A decision of the team can also have a row in "Later" for the work that follows from a yes.
+
+**The details:**
+
+- Each action item has one section, and the heading is only the ID (`### TEST-1`), so that the link `[TEST-1](#test-1)` works in each viewer. The title is the first bold line below it.
+- Tell each finding once, in the lens where the work is, also when five steps found it. All other places link to the ID.
+- A finding that needs no work (an accepted loss, for example) has an ID and a section too, and no row in the action items. Say why it is accepted.
+- Put the text to paste in a code block. Put long proposals (test code, mock-ups) as a short summary and a relative link to the file that has them.
+- The order of the lenses is the same in the table and in the details: the lens that blocks first.
+
+Before you save, check that each link to an ID has its heading, that each ID of the details has a row or the reason why it has none, and that each linked file exists.
+
+Leave out a group, a lens section or a line of the summary that has nothing to say, but never "Result", the table of lenses with all its rows, "Action items", "Not checked" and "About this review". If a lens has no section, its row has no link. Comprehensive means that nothing important is lost, not that everything is repeated: the review must be much shorter than all the results together.
+
+In the session, give the action items of groups 1 to 4 and the path of the full review. End with the result and the table of lenses, so that it is the last thing the user reads.
 
 The review is a local file. Do not send it or parts of it to GitLab.
