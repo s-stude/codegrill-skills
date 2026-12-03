@@ -52,7 +52,7 @@ The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab`
 
    - `--goal` is what the change must do, in the words of the user, with the path of the plan if there is one. Give it when you know it from the conversation, above all when there is no MR. Do not invent it: without a goal, the jobs use the commit messages, and they cannot say that a promise is missing.
    - `--target` is the branch to merge into. Without it, the script takes the target of the open MR of this branch, or `master`. An MR has its own target.
-   - Exit code 7 means that this subject cannot be reviewed, and the message says why. Do not choose another subject without asking. A common reason is a branch that is already merged. Exit code 6 is explained in "Files".
+   - Exit code 7 means that this subject cannot be reviewed, and the message says why. Do not choose another subject without asking. A common reason is a branch or a commit that is already merged. For a commit in the target, the message names its merged MR if the MR has the same changes: ask the user if you can use it. Exit code 6 is explained in "Files".
 
    Then read the list at the top of `context.md`, and tell the user in one or two lines: the subject, the commit, the number of commits, the base, the own MR, how many sessions you open (each one costs tokens), and each warning. Do not wait for an answer, with two exceptions: a warning starts with "ASK THE USER FIRST" and the user has not answered that question already (for example, "review it again after the revert"), or a warning shows that this is not what the user asked for.
 
@@ -80,7 +80,7 @@ The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab`
    bash .agents/skills/grill-change/scripts/open-companion.sh tmp/grill-change/mr-160 verdict
    ```
 
-   You do not need to wait for the other jobs. This session first waits in the shell, without Claude and without tokens, until each started job has a result that is newer than its brief. It shows what it waits for, and the user can press Enter there to continue without a job that will not finish. Until then, `tree` shows no `claude` in it, and that is correct.
+   You do not need to wait for the other jobs. This session first waits in the shell, without Claude and without tokens, until each started job has a result that is newer than its brief. It shows what it waits for, and the user can press Enter there to continue without a job that will not finish. Until then, `tree` shows no `claude` in it, and that is correct. If a saved result names another commit, the session sends a notification and shows the line to correct. Correct only that line, and only if the result is about the same change.
 
    Give the user the link and stop here. Do not write the review yourself. If the user changes a result later or runs a job again, start `verdict` again.
 

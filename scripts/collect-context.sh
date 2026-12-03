@@ -155,6 +155,30 @@ check_merged() {
 	done <<< "$MERGED"
 }
 
+# Each changed path with its modes and full file ids before and after. The text of a diff is not a proof: the same lines can be in two functions
+changes_of() { git diff --raw --no-abbrev --no-renames "$1" "$2"; }
+
+# The range is in the target, so git has nothing to compare it with. Its merged MR still has the base and the changes
+stop_in_target() {
+	local list iid refs base head other="" changes
+	list=$(glab api --paginate "projects/$PROJECT/repository/commits/$SHA/merge_requests?per_page=100" 2>/dev/null |
+		jq -r --arg target "$TARGET" '.[] | select(.state == "merged" and .target_branch == $target) | .iid') ||
+		stop "$SUBJECT is already in $TARGET. GitLab could not be read, so its MR is not known. Find it and use: mr <number>"
+	changes=$(changes_of "$BASE" "$SHA")
+	for iid in $list; do
+		other="$other !$iid"
+		refs=$(glab api "$MRS/$iid" 2>/dev/null | jq -er '.diff_refs | "\(.base_sha) \(.head_sha)"') || continue
+		base="${refs% *}"; head="${refs#* }"
+		have "$head" || fetch "refs/merge-requests/$iid/head" || true
+		have "$base" && have "$head" || continue
+		if [ "$changes" = "$(changes_of "$base" "$head")" ]; then
+			stop "$SUBJECT is already in $TARGET. !$iid was merged with the same changes. To review them, use: mr $iid"
+		fi
+	done
+	[ -z "$other" ] || stop "$SUBJECT is already in $TARGET. Its last commit came with$other, but it was not proved that the changes are the same"
+	stop "$SUBJECT is already in $TARGET, and GitLab has no merged MR for its last commit"
+}
+
 warn_conflicts() {
 	local out code=0
 	out=$(git -c core.quotePath=false merge-tree --write-tree --name-only --no-messages "$TARGET_SHA" "$SHA" 2>/dev/null) || code=$?
@@ -284,6 +308,7 @@ subject_range() {
 	# The text of the MR is about the full branch. Its number is only needed to leave it out of the overlaps
 	OWN="not used, the review is only about these commits"
 	find_target
+	[ "$BASE" = "$SHA" ] || ! git merge-base --is-ancestor "$SHA" "$TARGET_SHA" || stop_in_target
 	[ "$(git merge-base "$TARGET_SHA" "$BASE" || true)" = "$(git merge-base "$TARGET_SHA" "$SHA" || true)" ] ||
 		stop "The range has commits of $TARGET: it goes over a merge of $TARGET, or it starts before the branch. Their changes would look like yours. Use a range after that point, or the full branch"
 	check_merged

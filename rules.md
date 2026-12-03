@@ -27,7 +27,7 @@ Answer in the user's language, in the session, and save the same text as `step-r
 The first lines after the title are:
 
 ```text
-Commit: <sha>
+Commit: <the SHA from context.md: copy the line from your brief>
 Highest severity caused by this change: <blocker / critical / major / minor / none>
 Highest severity that existed before: <the same scale>
 ```

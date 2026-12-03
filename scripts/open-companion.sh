@@ -38,13 +38,21 @@ if [ -e "$DIR/step-results/$JOB.md" ]; then
 	mv "$DIR/step-results/$JOB.md" "$DIR/previous/$JOB-$(date +%Y%m%d-%H%M%S).md"
 fi
 
+# verdict waits for this line. The question can name another commit of the same change, such as its squash commit
+HEADER=""
+[ "$JOB" = verdict ] || HEADER="
+5. The first line after the title of your result. Copy it without changes, also if the question names another commit:
+
+Commit: $(sed -n 's/^- SHA: //p' "$DIR/context.md")
+"
+
 cat > "$DIR/steps/$JOB-brief.md" <<BRIEF
 # Brief: $JOB
 
 1. Your prompt: $SKILL/prompts/$JOB.md
 2. The rules for every job: $SKILL/rules.md
 3. The context of the change: $DIR/context.md
-4. Save your result here: $DIR/step-results/$JOB.md
+4. Save your result here: $DIR/step-results/$JOB.md$HEADER
 
 The user's question, in their words: ${QUESTION:-none, the prompt has the question}
 BRIEF
