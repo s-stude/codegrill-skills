@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Waits until the verdict of the present round is saved, and prints its path. Uses no tokens. Exit code 8: there will be no verdict.
+# Waits until the verdict of one run is saved, and prints its path. Uses no tokens. Exit code 8: there will be no verdict.
 set -euo pipefail
 
 DIR="${1:?Usage: $0 <run folder>}"
@@ -20,7 +20,7 @@ finish_if_ready() {
 }
 
 while true; do
-	[ -e "$BRIEF" ] || { echo "verdict was not started, or a new round moved its brief to $DIR/previous" >&2; exit 8; }
+	[ -e "$BRIEF" ] || { echo "verdict was not started in $DIR" >&2; exit 8; }
 	finish_if_ready
 
 	# Only agterm can say that the session is closed. A list that could not be read says nothing

@@ -16,7 +16,7 @@ The paths are in the run folder. Do not make other files or folders there, excep
 
 ## Steps
 
-1. **Read every `step-results/*.md` completely**, each one to its last line. Leave out `verdict.md`: it is your own output, from an earlier run if it is there. The sections at the end ("Existed before", "For other jobs", "Not checked", follow-ups) often hold what no other file has. Compare the list with "Lenses of this round" in your brief: these jobs were started, and only they belong to this review. The jobs in "Not run on this commit" were not asked, so their missing files are not a gap in this round. A job of this round has **no usable result** if the file is missing, empty or cut off, is for another commit than `context.md`, or says itself that it could not do its work. Do not use such a result as proof, and do not do the missing job yourself.
+1. **Read every file in "Results of this review" of your brief completely**, each one to its last line. A lens can have its result in an older run `run-NNN`, because it ran there on the same data: it belongs to this review like the others. Read no other result. The sections at the end ("Existed before", "For other jobs", "Not checked", follow-ups) often hold what no other file has. The lenses in that list were started, and only they are the lenses of this review. The jobs in "Not run on this commit" were not asked, so their missing files are not a gap in this review. A job of this review has **no usable result** if the file is missing, empty or cut off, is for another commit than `context.md`, or says itself that it could not do its work. Do not use such a result as proof, and do not do the missing job yourself.
 
 2. **Make the list of all items**: findings, notes for other jobs, proposals, missing tests, texts to paste, open questions. Give each one its source. Below each finding, list its facts: each failure case with its numbers, each code location, the cause, the effects, the proof of the expected result, and the fix with its conditions. This list is your control: at the end, each item and each of its facts is in the review, joined with the same item or fact from another job, or rejected with a reason.
 
@@ -26,22 +26,22 @@ The paths are in the run folder. Do not make other files or folders there, excep
    - Facts: check the code at the SHA, or run the case again. Say what is correct and who was wrong.
    - Severity: do not take the average or the highest. Decide again from the effect on the user, how often it occurs, if there is a workaround, and if this change causes it. Use the severity scale in `rules.md`.
    - Advice: choose one, and say why not the other.
-   - **One severity is fixed, if `test-coverage` is in this round: a test level that is feasible and `missing` is always `major` and caused by this change.** This is a rule of the team, so do not lower it because the code is correct, the risk is small or another level covers it. You can only remove the finding with a fact: a test at this level exists and proves the change, or the level is not feasible by the rule in the prompt `test-coverage`. If another step calls the same gap `minor`, the rule wins. Without `test-coverage` in this round, nobody decided which levels are feasible: do not do that job, and give a missing test that another step found the severity of its effect.
+   - **One severity is fixed, if `test-coverage` is in this review: a test level that is feasible and `missing` is always `major` and caused by this change.** This is a rule of the team, so do not lower it because the code is correct, the risk is small or another level covers it. You can only remove the finding with a fact: a test at this level exists and proves the change, or the level is not feasible by the rule in the prompt `test-coverage`. If another step calls the same gap `minor`, the rule wins. Without `test-coverage` in this review, nobody decided which levels are feasible: do not do that job, and give a missing test that another step found the severity of its effect.
 
 5. **Check what carries the verdict.** Verify each `blocker`, `critical` and `major` yourself, in the code or with a run. Do no other new research: if something is missing, write it as "not checked".
 
 6. **List what a person must still check.** List the effects of the diff: what a user, another program or the stored data gets from the change. For each one, say if the proof was done at this SHA and by whom (a step that ran it, or the author with evidence). The jobs read code and run small tests, so the check in the real app and the run on a real database are usually open. An open check does not change the verdict, but the reader must see it directly below the list of what blocks.
 
-7. **Compare with the last verdict**, if your brief names one. Do it after steps 1 to 6, so that it does not change how you judge this commit. Read it completely: its action items and their details are the only memory of the findings of the lenses that were not run again. Its "Sources" decide if a finding belongs to this round, and not its ID: `UX-2` with the sources `ux, bugs` must be checked when only `bugs` runs again. Give each of its findings one state:
+7. **Compare with the last verdict**, if your brief names one. Do it after steps 1 to 6, so that it does not change how you judge this commit. Read it completely: its action items and their details are the only memory of the findings of the lenses that were not run again. Its "Sources" decide if a finding belongs to this review, and not its ID: `UX-2` with the sources `ux, bugs` must be checked when only `bugs` runs again. Give each of its findings one state:
 
    - **Fixed:** you checked in the code at the SHA that the cause is gone, for each of its cases and code locations. If no lens names the finding again, that is not proof.
-   - **Still there:** also if only a part is fixed. Say which case is left. If no lens of this round found it again, add it to this review with its details: it counts for the result like each other finding.
+   - **Still there:** also if only a part is fixed. Say which case is left. If no lens of this review found it again, add it to this review with its details: it counts for the result like each other finding.
    - **Not correct:** a fact shows that it was never a problem, or the team decided against it. Name the fact or the decision.
    - **Open, lens not run again:** the findings, proposals and decisions whose sources are all in "Not run on this commit". Do not check them. They do not change the result, but they stay in the review with all their details, so that the next verdict needs only this file.
 
-   What this round found and the last verdict does not have is **new**.
+   What this review found and the last verdict does not have is **new**.
 
-   An ID is for one finding in all rounds. A finding that is still there or open keeps its ID, also if its text or severity changes. A new one gets the next free number of its lens, after the number in the line "Highest IDs" at the end of the last verdict. If that line is not there, use the highest number in the whole file. Never use the ID of a fixed finding again. The IDs of `QA` follow the same rule.
+   An ID is for one finding in all runs. A finding that is still there or open keeps its ID, also if its text or severity changes. A new one gets the next free number of its lens, after the number in the line "Highest IDs" at the end of the last verdict. If that line is not there, use the highest number in the whole file. Never use the ID of a fixed finding again. The IDs of `QA` follow the same rule.
 
 8. **Write the review** in the form below, all sections except "Result". Write the details first and the action items from them. Then go through the list from step 2, item by item and fact by fact, with the step file open next to your text. An item with an ID in the review can still have lost a second case, a code location or its fix. Add what is missing. For `bugs.md`, do this for each line of each finding.
 
@@ -64,7 +64,7 @@ The paths are in the run folder. Do not make other files or folders there, excep
 
    A `missing` test level always gives `no-merge`, also when all the other steps are clean. Say it in the first sentence of the verdict: "Tests are missing at <levels>, and they are possible." A result of `test-coverage` without the table of levels is from an old version of the prompt: decide the levels yourself with its rule.
 
-   **A step of this round without a usable result makes the review incomplete, and you must be loud about it.** No finding is not the same as no problem. The verdict is then `no-merge`, with the reason "the review is not complete", and not because of a defect. The first lines of the file, above everything else, and the last lines in the session are:
+   **A step of this review without a usable result makes the review incomplete, and you must be loud about it.** No finding is not the same as no problem. The verdict is then `no-merge`, with the reason "the review is not complete", and not because of a defect. The first lines of the file, above everything else, and the last lines in the session are:
 
    ```text
    ⚠️ THE REVIEW IS NOT COMPLETE: <job>, <job> gave no usable result (<why>).
@@ -91,7 +91,7 @@ Save it as `step-results/verdict.md`. It replaces the general report format of t
 
 <the warning block, if the review is not complete>
 
-## Result: <MERGE / NO-MERGE><, if some lenses were not run: (only <lenses of this round>)>
+## Result: <MERGE / NO-MERGE><, if some lenses were not run: (only <lenses of this review>)>
 
 <"Not run on this commit: ...", if some lenses were not run>
 
@@ -109,7 +109,7 @@ Save it as `step-results/verdict.md`. It replaces the general report format of t
 | --- | --- | --- | --- | --- |
 | [Tests](#tests) | major | **major** | **yes** | one sentence, and the ID that decides |
 
-## Since the last verdict (<its short SHA, and its scope if it had one>)
+## Since the last verdict (<its run, its short SHA, and its scope if it had one>)
 
 | State | Findings |
 | --- | --- |
@@ -139,8 +139,8 @@ These checks do not change the result of this review. If one of them fails, stop
 ### 5. Later
 | ID | Lens | What | Who | Where |
 
-### 6. Open from earlier rounds: not checked on this commit
-| ID | Lens | What | Who | Group in its round |
+### 6. Open from earlier runs: not checked on this commit
+| ID | Lens | What | Who | Group in its run |
 
 ---
 
@@ -184,20 +184,20 @@ What is proved and what is not, and the table of the six levels: level, feasible
 ### QA-1
 ### Not checked
 
-## Open from earlier rounds
+## Open from earlier runs
 ### UX-1
-**From the round of <short SHA>, not checked on this commit. <The first bold line of the finding.>**
+**From <run-NNN>, <short SHA>, not checked on this commit. <The first bold line of the finding.>**
 <All the other lines of the finding, without changes.>
 
 ## Disagreements between the results
 | Topic, with the ID | What differed | Decision and why |
 
 ## About this review
-Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with a usable result>. Without: <the other lenses of this round, or "none">. Not run on this commit: <from your brief>. Unexpected files: <each file or folder in the root of the run that is not the snapshot, `steps`, `step-results`, `evidence` or `work`. Leave the line out if there is none, and delete nothing>.
+Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with a usable result, and the run of each one that is in another run>. Without: <the other lenses of this review, or "none">. Not run on this commit: <from your brief>. Unexpected files: <each file or folder in the root of the run that is not the snapshot, `steps`, `step-results`, `evidence` or `work`. Leave the line out if there is none, and delete nothing>.
 Highest IDs: <the highest number that was ever used for each lens and QA, for example BUG-12, UX-7, QA-2>.
 ```
 
-**The lenses.** The table in the review has a row for each lens of this round and for `QA`, and no row for a lens that was not run. Each step has one, and `QA` is for the checks of a person (step 6), which has no step: its row says "not checked" or "checked", and it never blocks.
+**The lenses.** The table in the review has a row for each lens of this review and for `QA`, and no row for a lens that was not run. Each step has one, and `QA` is for the checks of a person (step 6), which has no step: its row says "not checked" or "checked", and it never blocks.
 
 | Lens | Step | ID | Also holds |
 | --- | --- | --- | --- |
@@ -217,7 +217,7 @@ Highest IDs: <the highest number that was ever used for each lens and QA, for ex
 - One row is one piece of work for one person, in one short sentence. The reason, the example and the code are in the details.
 - The order is the time, and the lens is a column. Inside a group, put the most important item first.
 - "Where" in "Later" is a separate MR, a separate task or the backlog. Give the items that belong in one MR the same name there.
-- Group 6 has the items with the state "open, lens not run again", and no other group has them. "Group in its round" is the group where the item was first, for example "must do".
+- Group 6 has the items with the state "open, lens not run again", and no other group has them. "Group in its run" is the group where the item was first, for example "must do".
 - An item is in one group only. A decision of the team can also have a row in "Later" for the work that follows from a yes.
 
 **The details:**
@@ -227,9 +227,9 @@ Highest IDs: <the highest number that was ever used for each lens and QA, for ex
 - A finding that needs no work (an accepted loss, for example) has an ID and a section too, and no row in the action items. Say why it is accepted.
 - **Bugs keep all the details of `bugs.md`.** Start from its text and add what the other jobs and your own check found. Do not summarize it: keep the tables, numbers, conditions, code locations and the fix. Change only what your check showed to be wrong, and say so. Leave out a line of the form only if no source has anything for it. Bugs with different causes have their own sections, also when they are small. The developer must be able to repeat and correct the bug from this section alone.
 - Put the text to paste in a code block. Put long proposals (test code, mock-ups) as a short summary and a relative link to the file in `evidence/` that has them. Never link to `work/`: if the only proof is there, copy it to `evidence/verdict/` and link to the copy.
-- The section "Since the last verdict" and the group and section "Open from earlier rounds" are there only if the brief names a last verdict and they have something to say. A fixed or not correct finding has no details any more, so its ID has no link.
-- "Highest IDs" is the only memory of the IDs of closed findings. Copy the line from the last verdict and change only the numbers that this round made higher. Keep a lens that did not run or has no open finding.
-- If a detail links to a file that was moved to `previous/`, correct the link.
+- The section "Since the last verdict" and the group and section "Open from earlier runs" are there only if the brief names a last verdict and they have something to say. A fixed or not correct finding has no details any more, so its ID has no link.
+- "Highest IDs" is the only memory of the IDs of closed findings. Copy the line from the last verdict and change only the numbers that this review made higher. Keep a lens that did not run or has no open finding.
+- A link to a file of another run starts with `../../run-NNN/`, for example `../../run-001/evidence/bugs/<bug>.ts`. Correct the links that you copy from a result or a verdict of another run: there, the same file is `../evidence/bugs/<bug>.ts`.
 - The order of the lenses is the same in the table and in the details: the lens that blocks first.
 
 Before you save, check that each link to an ID has its heading, that each ID of the details has a row or the reason why it has none, and that each linked file exists.

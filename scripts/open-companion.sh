@@ -14,48 +14,76 @@ SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 CLAUDE="$(type -P claude)" || { echo "claude is not on PATH" >&2; exit 4; }
 ROOT="$(git rev-parse --show-toplevel)"
 DIR="$(cd "$DIR" && pwd)"
-mkdir -p "$DIR/steps" "$DIR/step-results"
+SUBJECT_DIR="$(dirname "$DIR")"; RUN="$(basename "$DIR")"
+[[ "$RUN" =~ ^run-[0-9]+$ ]] || { echo "$DIR is not a run folder. Collect the context again" >&2; exit 2; }
+NAME="$(basename "$SUBJECT_DIR") $RUN $JOB"
 
-if [ "$JOB" = verdict ] && [ -z "$(find "$DIR/steps" "$DIR/step-results" -name '*.md' ! -name 'verdict*')" ]; then
-	echo "The verdict job joins the results of other jobs: start at least one of them first" >&2
-	exit 5
-fi
+# This run and the older ones, the newest first
+runs=$("$BASH" "$SKILL/scripts/list-runs.sh" "$SUBJECT_DIR" | sed -n "/^$RUN\$/,\$p")
 
-NAME="$(basename "$DIR") $JOB"
-# One open session for each job: an old one, also a finished one, can still write the same result file
-old=$("$BASH" "$SKILL/scripts/open-sessions.sh" "$DIR" "$JOB")
-if [ -n "$old" ]; then
-	echo "\"$NAME\" has an open session. Ask the user if it can be closed, then close it and run this again:" >&2
-	while read -r id _ status; do
-		echo "  agtermctl session close --undoable --target $id    # $status, agterm://session/$id" >&2
-	done <<< "$old"
-	exit 6
-fi
-
-# The result of an earlier run is kept, but it must not look like the result of this one
-if [ -e "$DIR/step-results/$JOB.md" ]; then
-	mkdir -p "$DIR/previous"
-	mv "$DIR/step-results/$JOB.md" "$DIR/previous/$JOB-$(date +%Y%m%d-%H%M%S).md"
-fi
-
-if [ "$JOB" = verdict ]; then
-	# The started lenses, also those without a result: verdict must not take "never started" for "failed"
-	started=""; left=""
+if [ "$JOB" != verdict ]; then
+	[ ! -e "$DIR/steps/$JOB-brief.md" ] || { echo "$JOB was already started in $RUN. To run it again, collect the context again: that makes a new run" >&2; exit 9; }
+else
+	# The newest start of each lens on the same snapshot. Also without a result: "failed" must not look like "never started"
+	sources=""; results=""; left=""
 	for prompt in "$SKILL"/prompts/*.md; do
 		lens="$(basename "$prompt" .md)"
 		[ "$lens" != verdict ] || continue
-		if [ -e "$DIR/steps/$lens-brief.md" ]; then started="$started $lens"; else left="$left $lens"; fi
+		from=""
+		for run in $runs; do
+			if [ -e "$SUBJECT_DIR/$run/steps/$lens-brief.md" ] && cmp -s "$DIR/snapshot-id.txt" "$SUBJECT_DIR/$run/snapshot-id.txt"; then from="$run"; break; fi
+		done
+		if [ -z "$from" ]; then left="$left $lens"; continue; fi
+		sources="$sources$lens $from"$'\n'
+		results="$results- $lens: $SUBJECT_DIR/$from/step-results/$lens.md"$'\n'
+		[ "$from" = "$RUN" ] || [ -s "$SUBJECT_DIR/$from/step-results/$lens.md" ] ||
+			echo "$lens was started in $from and has no result. verdict waits for it. If its session is closed, run $lens again" >&2
 	done
-	# The files keep their time when they are moved to previous/. A round without a verdict has no such file
+	[ -n "$sources" ] || { echo "The verdict job joins the results of other jobs: start at least one of them first" >&2; exit 5; }
+
+	# An old session, also a finished one, can still write the same result file
+	old=$("$BASH" "$SKILL/scripts/open-sessions.sh" "$DIR" verdict)
+	if [ -n "$old" ]; then
+		echo "\"$NAME\" has an open session. Ask the user if it can be closed, then close it and run this again:" >&2
+		while read -r id _ status; do
+			echo "  agtermctl session close --undoable --target $id    # $status, agterm://session/$id" >&2
+		done <<< "$old"
+		exit 6
+	fi
+fi
+
+mkdir -p "$DIR/steps" "$DIR/step-results" "$DIR/evidence/$JOB" "$DIR/work/$JOB"
+
+# Prints the newest verdict of a run that was replaced (verdict-1.md, verdict-2.md...), or nothing
+replaced_verdict() {
+	local number=1 file=""
+	while [ -e "$1/step-results/verdict-$number.md" ]; do
+		[ ! -s "$1/step-results/verdict-$number.md" ] || file="$1/step-results/verdict-$number.md"
+		number=$((number + 1))
+	done
+	echo "$file"
+}
+
+if [ "$JOB" = verdict ]; then
+	if [ -e "$DIR/step-results/verdict.md" ]; then
+		number=1
+		while [ -e "$DIR/step-results/verdict-$number.md" ]; do number=$((number + 1)); done
+		mv "$DIR/step-results/verdict.md" "$DIR/step-results/verdict-$number.md"
+	fi
+
 	last=""
-	for file in "$DIR"/previous/*/step-results/verdict.md "$DIR"/previous/verdict-*.md; do
-		if [ -s "$file" ] && { [ -z "$last" ] || [ "$file" -nt "$last" ]; }; then last="$file"; fi
+	for run in $runs; do
+		last="$SUBJECT_DIR/$run/step-results/verdict.md"
+		[ -s "$last" ] || last=$(replaced_verdict "$SUBJECT_DIR/$run")
+		[ -z "$last" ] || break
 	done
+
+	printf '%s' "$sources" > "$DIR/steps/verdict-sources.txt"
 	HEADER="
 7. The scope of this review:
 
-Lenses of this round:$started
-Not run on this commit:${left:- none}
+Results of this review:
+${results}Not run on this commit:${left:- none}
 
 8. What was open before:
 
@@ -72,7 +100,6 @@ Commit: $(sed -n 's/^- SHA: //p' "$DIR/context.md")
 "
 fi
 
-mkdir -p "$DIR/evidence/$JOB" "$DIR/work/$JOB"
 cat > "$DIR/steps/$JOB-brief.md" <<BRIEF
 # Brief: $JOB
 
@@ -107,10 +134,10 @@ done
 	printf 'exec %q %q --disallowedTools' "$CLAUDE" "Read $DIR/steps/$JOB-brief.md, then read the prompt it names and do that job."
 	printf ' %q' "${DENY[@]}"
 	echo
-} > "$DIR/start-$JOB.sh"
-chmod +x "$DIR/start-$JOB.sh"
+} > "$DIR/steps/start-$JOB.sh"
+chmod +x "$DIR/steps/start-$JOB.sh"
 
-[ "${AGTERM_ENABLED:-}" = 1 ] || { echo "Not inside agterm. Run this in another terminal: $DIR/start-$JOB.sh" >&2; exit 3; }
+[ "${AGTERM_ENABLED:-}" = 1 ] || { echo "Not inside agterm. Run this in another terminal: $DIR/steps/start-$JOB.sh" >&2; exit 3; }
 
 agtermctl session new --socket "$AGTERM_SOCKET" --parent "$AGTERM_SESSION_ID" --cwd "$ROOT" \
-	--name "$NAME" --no-select --wait --command "$(printf %q "$DIR/start-$JOB.sh")"
+	--name "$NAME" --no-select --wait --command "$(printf %q "$DIR/steps/start-$JOB.sh")"

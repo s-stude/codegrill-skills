@@ -320,9 +320,13 @@ case "$KIND" in
 	*) usage ;;
 esac
 
-DIR="tmp/grill-change/$FOLDER"
-if [ -e "$DIR/context.md" ] && ! grep -qxF -- "- Subject: $SUBJECT" "$DIR/context.md"; then
-	stop "$DIR belongs to another subject: $(sed -n 's/^- Subject: //p' "$DIR/context.md"). Move that folder away first"
+SUBJECT_DIR="tmp/grill-change/$FOLDER"
+LAST=""    # the newest run of this subject
+for run in $("$BASH" "$SCRIPTS/list-runs.sh" "$SUBJECT_DIR"); do
+	if [ -e "$SUBJECT_DIR/$run/context.md" ]; then LAST="$SUBJECT_DIR/$run"; break; fi
+done
+if [ -n "$LAST" ] && ! grep -qxF -- "- Subject: $SUBJECT" "$LAST/context.md"; then
+	stop "$SUBJECT_DIR belongs to another subject: $(sed -n 's/^- Subject: //p' "$LAST/context.md"). Move that folder away first"
 fi
 
 if have "$SHA" && have "$BASE"; then
@@ -386,33 +390,37 @@ GOAL_SOURCE="${GOAL:+the words of the user}"
 	[ -z "$IID" ] || cat "$NEW/notes.md"
 } | shasum -a 256 | cut -d' ' -f1 > "$NEW/snapshot-id.txt"
 
-# Results of another state of the change, its MR or the target branch must not mix with the new ones
-if [ -e "$DIR/context.md" ] && ! cmp -s "$NEW/snapshot-id.txt" "$DIR/snapshot-id.txt"; then
-	# Without GitLab, the same commit looks different, and good results would be replaced by a poorer round
-	if [[ "$OWN" = UNKNOWN* ]] && grep -qxF -- "- SHA: $SHA" "$DIR/context.md" && ! grep -q '^- Own MR: UNKNOWN' "$DIR/context.md"; then
-		stop "GitLab could be read for the present round of this commit, and it cannot be read now. Nothing was changed. Give this shell access to GitLab (glab auth status) and run it again, or use the round that is there: $DIR" 4
-	fi
+SAME=""
+if [ -n "$LAST" ] && cmp -s "$NEW/snapshot-id.txt" "$LAST/snapshot-id.txt"; then SAME=yes; fi
 
-	old=$("$BASH" "$SCRIPTS/open-sessions.sh" "$DIR")
-	if [ -n "$old" ]; then
-		echo "The data of \"$SUBJECT\" changed, and these sessions still use the old data. Nothing was changed here." >&2
-		echo "Ask the user if they can be closed, then close them and run this again:" >&2
-		while read -r id job status; do
-			echo "  agtermctl session close --undoable --target $id    # $job, $status, agterm://session/$id" >&2
-		done <<< "$old"
-		exit 6
-	fi
-
-	mkdir -p "$DIR/previous"
-	OLD=$(mktemp -d "$DIR/previous/$(date +%Y%m%d-%H%M%S)-$(sed -n 's/^- SHA: \(........\).*/\1/p' "$DIR/context.md")-XXXX")
-	shopt -s dotglob
-	for item in "$DIR"/*; do
-		[ "$item" = "$DIR/previous" ] || mv "$item" "$OLD/"
-	done
-	shopt -u dotglob
-	echo "The commit, the goal, the MR or the target branch changed. The old results are now in $OLD, and a new round starts: a lens that does not run again is not checked on this commit" >&2
+# Without GitLab, the same commit looks different, and the new run could not use the good results of the last one
+if [ -n "$LAST" ] && [ -z "$SAME" ] && [[ "$OWN" = UNKNOWN* ]] && grep -qxF -- "- SHA: $SHA" "$LAST/context.md" && ! grep -q '^- Own MR: UNKNOWN' "$LAST/context.md"; then
+	stop "GitLab could be read for the last run of this commit, $LAST, and it cannot be read now. Nothing was changed. Give this shell access to GitLab (glab auth status) and run it again" 4
 fi
 
-mkdir -p "$DIR"
+if [ -n "$LAST" ] && [ -z "$(find "$LAST/steps" -name '*-brief.md' 2>/dev/null)" ]; then
+	# Nobody started a job there
+	DIR="$LAST"
+	find "$DIR" -maxdepth 1 -type f -delete
+else
+	if [ -n "$SAME" ]; then
+		echo "The data did not change since $LAST. The verdict of the new run also uses the results that are there" >&2
+	elif [ -n "$LAST" ]; then
+		echo "The commit, the goal, the MR or the target branch changed since $LAST. A lens that does not run again is not checked on this commit" >&2
+	elif [ -e "$SUBJECT_DIR/context.md" ]; then
+		echo "$SUBJECT_DIR has files of an older version of this skill. They stay there and are not read, so the verdict cannot compare with them" >&2
+	fi
+
+	mkdir -p "$SUBJECT_DIR"
+	newest=$("$BASH" "$SCRIPTS/list-runs.sh" "$SUBJECT_DIR" | head -n 1)
+	newest="${newest#run-}"
+	number=$((10#${newest:-0} + 1))
+	# mkdir fails if another process took the number first
+	until DIR="$SUBJECT_DIR/$(printf 'run-%03d' "$number")" && mkdir "$DIR" 2>/dev/null; do
+		[ -e "$DIR" ] || stop "$DIR could not be created" 1
+		number=$((number + 1))
+	done
+fi
+
 mv "$NEW"/* "$DIR/"
 echo "$DIR"
