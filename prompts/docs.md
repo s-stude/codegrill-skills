@@ -58,9 +58,8 @@ This job proposes the changes. It does not edit the docs or the code, because th
 
 | Case | Severity |
 | --- | --- |
-| A person who follows the text does the wrong thing, or changes the wrong place: a rule, a right, a command, an owner | `major` |
+| A text is false now: a rule, a right, a command, an owner, a name, and also only a line number or a count | `major` |
 | A necessary rule is nowhere, and the next person must find it again with much work | `major` |
-| An old line number or count next to the correct file and name, and the instruction is still correct | `minor` |
 | A correct text that will get old, or two names for one thing without a wrong result | `minor`, only with the proof of step 4 or 5 |
 
 The `changelog` file is written at release time, so a missing line there is not a finding. If the user can see the change, propose one line for the next release in the style of that file.
