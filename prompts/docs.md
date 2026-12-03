@@ -27,20 +27,22 @@ This job proposes the changes. It does not edit the docs or the code, because th
    | `README.md` of a package or of a test suite | how to use that part |
    | Generated API docs and API collections | the operations of the API and their mandatory steps |
 
+   For each changed rule or name, read also the comments and the test titles on its path in the code, and compare them with what the code does. A false comment there is one line for `code-review`, if it does not belong to a finding.
+
    Old plans, specs and decisions tell what was true then. Do not correct or remove them because the app changed.
 3. **Is it true?** Open each hit, read the full paragraph, and split it into its claims: one sentence can have three. Compare each claim with the code, also in the docs that the change wrote itself. Two sentences of one paragraph can contradict each other. Each claim is `true`, `false now`, `false before`, `missing` or `not checked`. If the doc has the correct rule and the code is wrong, the code must change, and not the doc.
 4. **Must it be there?** Ask this for each text that the change adds, and for the text around each false claim:
    - Who needs it, and for which work?
-   - Does it give a reason, a rule between two parts, a limit of old versions, or a procedure? The code cannot show these, so they stay. Or does it repeat a list, a number, a format or an order of calls from the code?
-   - Which usual change of the code makes it false, and does a test find that? If nothing finds it, the text will get old.
-5. **Are the names the same?** Follow each new or changed thing through the code, the folders, the screens, the docs, the API and the AI prompt, and write down its names. Look for two names for one thing, one name for two things, a name that says more or less than the code does, and a number or a word that only the author understands. A name in the code and its translation on the screen are not different names.
+   - Does it give a reason, a rule between two parts, a limit of old versions, or a procedure that this person needs? Then it stays, also if a comment or a test says it too.
+   - Does it repeat a list, a number, a format or an order of calls from the code? Then name a usual change of the code that makes it false, what finds that, and the work to keep both. That no test finds it is not sufficient alone: this is true for almost each text.
+5. **Are the names the same?** Follow each new or changed thing through the code, the folders, the screens, the docs, the API and the AI prompt, and write down its names. Look for two names for one thing, one name for two things, a name that says more or less than the code does, and a number or a word that only the author understands. Different names are a problem only if a person cannot find or understand something: run the search that they would do, and write what it misses. A name in the code and its translation on the screen are not different names.
 6. **Choose the smallest action that keeps the fact true:**
 
    | Action | When |
    | --- | --- |
    | Rename, or move the code | a person cannot find or understand the thing because of its name or place, and the doc only explains the name |
    | Generate, or check with a test | the doc must have an exact value or list from the code; look for an existing test first |
-   | Remove | the behaviour is gone, or the text only repeats the code; search for links to it first |
+   | Remove | the behaviour is gone, or the text repeats the code and helps nobody with their work; search for links to it first |
    | Move, or link | another file owns the fact: keep one copy there, and a link here |
    | Edit | the right place has a claim that is false or not complete |
    | Add | a necessary rule or reason is nowhere, and is hard to find in the code; what one file shows at first sight needs no doc |
@@ -48,6 +50,7 @@ This job proposes the changes. It does not edit the docs or the code, because th
 
    - A rename needs the old name, the new name, the problem that it solves, and the places to change. Do not ask for one because of taste.
    - Look at names in project files, history, the API and the messages between client and server first. If this change adds such a name, before the merge is the cheapest time to correct it. If users have it already, keep it, and correct only the local names and the texts.
+   - When you make a text shorter, list the rules of the old one, and check that each one is in the new text, at the place that you link to, or not needed.
    - Write symbols and file names in the docs, and not line numbers or counts ("all 12 packages").
 7. Check the structure, also for each text that you want to add, move or remove: the maps in the agent instructions and `README.md`, the mandatory reading for the changed folders, and links. If the project has tests that check the docs, they check only that paths and sections exist. It does not check that a text is true or that each package has a route.
 
@@ -57,7 +60,7 @@ This job proposes the changes. It does not edit the docs or the code, because th
 | --- | --- |
 | A person who follows the text does the wrong thing, or changes the wrong place: a rule, a right, a command, an owner | `major` |
 | A necessary rule is nowhere, and the next person must find it again with much work | `major` |
-| A wrong detail next to the correct name, such as a line number | `minor` |
+| An old line number or count next to the correct file and name, and the instruction is still correct | `minor` |
 | A correct text that will get old, or two names for one thing without a wrong result | `minor`, only with the proof of step 4 or 5 |
 
 The `changelog` file is written at release time, so a missing line there is not a finding. If the user can see the change, propose one line for the next release in the style of that file.
@@ -71,16 +74,16 @@ Use the order and the form of the rules, with these additions:
 - **Answer:** it starts with what must be done: what to correct, remove, add and rename. Do not count the correct docs.
 - **Title:** which reader gets which wrong idea, or cannot find what. Do not write only the name of a function or "the doc is outdated".
   - Not clear: "The folder guide refers to a removed helper."
-  - Clear: "The folder guide sends developers to a function that does not exist, so they miss the one place to change."
+  - Clear: "The folder guide sends developers to a function that does not exist."
   - Not clear: "Inconsistent naming of the archive."
-  - Clear: "The same list is 'archive' on the screen and 'trash' in the code, so a search for one misses the other."
+  - Clear: "Developers who search for the 'Archive' of the screen do not find its code."
 - **Example:** use the pattern for the case.
   - A false text: **The text says** (the shortest quote). **The code does** (the fact). **So the reader** (the wrong thing that they do).
   - A missing text: **The reader wants to** (the work). **They look in** (the places). **They do not find** (the fact).
-  - A text that will get old: **The text copies** (the fact, and its place in the code). **It becomes false when** (the change). **Found by** (the test, or "nothing"). Say that it is true today.
-  - A name: a small table with the place and the name that it uses.
+  - A text that will get old: **The text copies** (the fact, and its place in the code). **It becomes false when** (the change). **Found by** (the test, or "nothing"). **Cost** (the edits that each such change needs). Say that it is true today.
+  - A name: a small table with the place and the name that it uses, then the search and what it misses.
 - **Change needed:** the action of step 6, then the file and the section, then the old and the new text, ready to paste, in the language and style of that file. The texts are here and not in a separate list. If a text is longer than 15 lines, put it in `evidence/docs/`, and say here what it changes. One fact has one place, so change the existing sentence before you add a new one.
-- **Places checked:** a section after "Findings". A table with one claim in each row: the place, the claim, the state of step 3, and the action. A row with a finding has only the link. Do not join many claims into one row "updated": a claim that you did not compare is `not checked`.
+- **Places checked:** a section after "Findings". A table with one claim in each row: the place, the claim, the state of step 3, and the action. A row with a finding has only the link. A row says the rule itself ("a task counts for each of its invoices"), and not its subject ("rules of invoices"). If one half was not compared, it is a row of its own with `not checked`.
 - **For the next release:** the line for `changelog`, if there is one.
 
 ## Your files
