@@ -24,12 +24,12 @@ The other sessions did not see each other. They found the same problem from diff
 
 6. **List what a person must still check.** List the effects of the diff: what a user, another program or the stored data gets from the change. For each one, say if the proof was done at this SHA and by whom (a step that ran it, or the author with evidence). The jobs read code and run small tests, so the check in the real app and the run on a real database are usually open. An open check does not change the verdict, but the reader must see it directly below the list of what blocks.
 
-7. **Compare with the last verdict**, if your brief names one. Do it after steps 1 to 6, so that it does not change how you judge this commit. Read it completely: its action items and their details are the only memory of the findings of the lenses that were not run again. Give each of its findings one state:
+7. **Compare with the last verdict**, if your brief names one. Do it after steps 1 to 6, so that it does not change how you judge this commit. Read it completely: its action items and their details are the only memory of the findings of the lenses that were not run again. Its "Sources" decide if a finding belongs to this round, and not its ID: `UX-2` with the sources `ux, bugs` must be checked when only `bugs` runs again. Give each of its findings one state:
 
    - **Fixed:** you checked in the code at the SHA that the cause is gone, for each of its cases and code locations. If no lens names the finding again, that is not proof.
-   - **Still there:** also if only a part is fixed. Say which case is left. If a lens of this round did not find it again, add it to this review with its details: it counts for the result like each other finding of that lens.
+   - **Still there:** also if only a part is fixed. Say which case is left. If no lens of this round found it again, add it to this review with its details: it counts for the result like each other finding.
    - **Not correct:** a fact shows that it was never a problem, or the team decided against it. Name the fact or the decision.
-   - **Open, lens not run again:** all the findings, proposals and decisions of the lenses in "Not run on this commit". Do not check them. They do not change the result, but they stay in the review with all their details, so that the next verdict needs only this file.
+   - **Open, lens not run again:** the findings, proposals and decisions whose sources are all in "Not run on this commit". Do not check them. They do not change the result, but they stay in the review with all their details, so that the next verdict needs only this file.
 
    What this round found and the last verdict does not have is **new**.
 
