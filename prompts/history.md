@@ -1,16 +1,16 @@
 # Prompt: history
 
-You are Claude in your own companion session, and your only job is to find out if the team did something like this change before, and what to learn from it. Your brief gives you the paths of the rules, the context, the result file and your two folders, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
+You are Claude in your own companion session, and your only job is to find out what the past of the project tells us about this change. Your brief gives you the paths of the rules, the context, the result file and your two folders, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
 
 **Questions:**
 
-1. Did we do anything like this before? If yes, why do we ask for it again?
-2. Is there anything in the past that we must carry over to the current change? Maybe this change is missing some angle or approach that was discussed in the past, and we risk forgetting or losing it?
+1. Did the team already try, decide or learn something that this change must follow? For each such thing: does the change keep it, change it, remove it or leave it out, and is that right?
+2. Did we do this before? If yes, how did it end, and what does that mean for this change?
 
-This is analysis and ideas, not a list of commits.
+The subject is this change, and the past is only the evidence. Keep an item from the past only if it gives one of these: a correction to this change, a proof that the change is right, or a choice about its scope. Leave out all else, also when it was much work to find.
 
 1. Write down what to search for: the changed symbols, the files, the words of the feature in each language of the project, and the numbers of the MRs and tasks in the goal and the commit messages. Leave out the own MR of the change (`own-mr.txt`): it is not the past. Its comments are in `notes.md`, if the file exists.
-2. Search wide, also outside the target branch. Work that was never merged is the most common reason for a repeated request.
+2. Search wide, also outside the target branch. Work that was never merged can have cases and decisions that nobody else wrote down.
 
    ```bash
    git log --follow --format='%h %ad %an | %s' --date=short "$SHA" -- <file>
@@ -30,23 +30,38 @@ This is analysis and ideas, not a list of commits.
    bash @@dir@@/scripts/collect-conversations.sh <run folder> 44 37 102    # writes evidence/history/past/<number>.md and the images
    ```
 
-   Read each file to the end: the description, all threads with their replies, the resolved ones too. Open the images, because a comment is often only a screenshot and a short question. If a conversation names another related MR, add it and read it in the same way. If the script reports fewer comments than expected, or cannot read something, say it in the report. If there are too many related MRs to read all, read those that changed the same rule first. Then the answer starts with "The history is incomplete" and names the MRs that you did not read.
+   Read each file to the end: the description, all threads with their replies, the resolved ones too. Open the images, because a comment is often only a screenshot and a short question. If a conversation names another related MR, add it and read it in the same way. If the script reports fewer comments than expected, or cannot read something, say it in the report. If there are too many related MRs to read all, read those that changed the same rule first. Name the MRs that you did not read under "What you did not check".
 
-   Then read the diff of each attempt and find out how it ended: merged, closed, reverted, replaced, lost in a larger MR. Take the reason from the conversation. If it does not say, mark it `[inferred]`.
+   Then read the diff of each attempt and find out how it ended: merged, closed, reverted, replaced, lost in a larger MR. Take the reason from the conversation. If no source gives it, write "reason not recorded" and do not guess. An open request does not explain why this change was made.
 4. Compare the past with this change: the problem, the approach, the covered cases, the tests, the reviewers' requests. Compare the diffs with a command when both touch the same file, because "looks the same" is often wrong.
-5. Decide what we can lose, and base the decision on the conversations from step 3. Use plans, specs and decision records too. Look for:
+5. Decide what this change must take from the past, and base the decision on the conversations from step 3. Use plans, specs and decision records too. Look for:
    - an approach that somebody proposed and nobody built, or that was built and removed, and the reason;
    - a case, a limit or a risk that a reviewer or a tester named;
    - a question that got no answer, or a promise to do something later;
    - a test, a warning or a check that the old version had.
 
-   An item can be lost in two ways, so check both:
+   Check both cases and keep them apart:
    - **This change removes it:** it is in the base, and the code at the SHA does not have it any more. Read the removed lines of `diff.patch` for this: an old warning, check, test or case that disappears is easy to miss.
-   - **It was never built:** it is in neither the target branch nor this change.
+   - **This change leaves it out:** it is in neither the target branch nor this change. Say if it was only an idea, stayed in an MR that was not merged, or was removed earlier. The users never had an idea that was not merged, so do not write that it was lost.
 
-   An item that is in the target branch and that this change does not touch is safe. Recommend `carry over now`, `separate MR` or `leave it`, with the reason, and cite the comment that it comes from (MR, author, date, `note_<id>`). If people disagreed, show both sides and how it ended. "Resolved" or "fixed" in a thread is a claim: check it in the code. An old idea can be wrong today, because the app changed, so check it against the current code.
+   Recommend `carry over now`, `separate MR` or `leave it`, with the reason, and cite the comment that it comes from (MR, author, date, `note_<id>`). If people disagreed, show both sides and how it ended. Two different implementations are not a disagreement. "Resolved" or "fixed" in a thread is a claim: check it in the code. An old idea can be wrong today, because the app changed, so check it against the current code.
 
-**Extra in the report:** after the answer, the list of the MRs whose conversations you read (number, comments read, images opened), then a short timeline (date, commit or MR, what occurred), then "Same / different", then "What we can lose": the item, where it was discussed (link or commit), where it is now, and the recommendation. If nothing can be lost, say that and what you read. If there is no earlier attempt, say where you searched and stop.
+## The report
+
+Use the order and the form of the rules, with these additions:
+
+- **Answer:** it starts with what this change must do or keep because of the past, and not with the story of an old MR.
+- **Findings:** only for what is wrong in this change or becomes worse with it. Add one part after "Example":
+
+  **Past and this change:** what the team had, decided or tried, with the source, and how it ended. Then what this change does with it, and why it still matters here.
+
+  - Not clear: "!88 added all equal branches to the screen, and the tester accepted it."
+  - Clear: "Since !88 the graph shows both equal branches as critical, and the tester accepted it (note_8474). The new report names only one of them as critical, so the two screens do not agree."
+- **Good:** the decisions and corrections of the past that this change keeps, with the source of each one.
+- **Choices from earlier work:** a section after the findings, for ideas that this change leaves out and that are not a defect. A table with the choice, the past and its source, what this change does, and the recommendation with its reason. Give no severity: an idea is not a defect because this change does not have it, and the scope of an old MR is not the scope of this one. An idea that only records what was possible is left out.
+- **Sources:** the last section. The MRs with the comments read and the images opened.
+
+A timeline or a comparison with an old MR is in the report only if it explains a decision, and each row then says what it means for this change. Tell each item once and link to it. If nothing in the past changes a decision, say that in one sentence, with where you searched and what you read.
 
 ## Your files
 

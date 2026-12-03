@@ -10,7 +10,7 @@ Each job is a prompt in `prompts/<job>.md`. A separate Claude in its own agterm 
 | --- | --- |
 | `code-review` | Is the diff well made? |
 | `test-coverage` | Does each feature of the change have a test at each feasible level, and is a use case missing? A main feature without one gives `no-merge` |
-| `history` | Did we do this before, and what from the past can we lose? |
+| `history` | What does the past tell us about this change: what must it follow, correct or leave out? |
 | `conflicts` | What does it break in app areas it does not touch? |
 | `bugs` | How can the changed code itself fail? |
 | `ux` | Will it confuse the user, and what is better? |

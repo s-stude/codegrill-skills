@@ -222,7 +222,7 @@ Highest IDs: <the highest number that was ever used for each lens and QA, for ex
 | Conflicts | `conflicts` | `CONF-n` | conflicts with the target branch |
 | UX | `ux` | `UX-n` | the problem and the recommended option |
 | Docs | `docs` | `DOC-n` | texts to paste: docs, changelog, the description of the MR |
-| History | `history` | `HIST-n` | the history that explains the change, and what to carry over from earlier MRs, with the link to the comment |
+| History | `history` | `HIST-n` | what the past changes in the decision about this change, and the choices from earlier work, with the link to the comment |
 | QA | none | `QA-n` | "Not checked": what nobody checked, and which of these gaps is a real risk |
 
 **The action items:**
@@ -242,6 +242,7 @@ Highest IDs: <the highest number that was ever used for each lens and QA, for ex
 - A finding that needs no work (an accepted loss, for example) has an ID and a section too, and no row in the action items. Say why it is accepted.
 - **Bugs keep all the details of `bugs.md`.** Start from its text and add what the other jobs and your own check found. Do not summarize it: keep the tables, numbers, conditions, code locations and the fix. Change only what your check showed to be wrong, and say so. Leave out a line of the form only if no source has anything for it. Bugs with different causes have their own sections, also when they are small. The developer must be able to repeat and correct the bug from this section alone.
 - **Missing tests keep all the details of `test-coverage.md`.** Keep each case with its start state, action, exact expected result, level, test file, test to copy and command, and write each case once. Change a case only if your check showed that it is wrong, and say so. Change the links from its findings to the `TEST-n`. A case keeps its number, but if an open case from an earlier run has the same one, give the new case the next free number and correct its links: a heading can be there only once. Keep the proof that a missing test is possible. Never replace a case with "add tests" or with only the link to the proposal: the contributor must be able to write the test from this review alone.
+- **History keeps its connection to this change:** the source and how it ended, what this change does with it, and why that matters. A choice from earlier work is not a defect: it goes to "Decisions for the team" or "Later". Leave the list of sources in `history.md`.
 - Put the text to paste in a code block. Put long proposals (test code, mock-ups) as a short summary and a relative link to the file in `evidence/` that has them. Never link to `work/`: if the only proof is there, copy it to `evidence/verdict/` and link to the copy.
 - The section "Since the last verdict" and the group and section "Open from earlier runs" are there only if the brief names a last verdict and they have something to say. A fixed or not correct finding has no details any more, so its ID has no link.
 - "Highest IDs" is the only memory of the IDs of closed findings. Copy the line from the last verdict and change only the numbers that this review made higher. Keep a lens that did not run or has no open finding.
