@@ -18,6 +18,15 @@ Yours: the changed lines and their design. Not yours: failure scenarios (`bugs`)
 
 Do not report taste, or formatting that the linter owns. For each finding, say what becomes worse if nobody fixes it. If you cannot, delete the finding.
 
+**Write each finding from its result, not from the code.** You find a problem in the code, so the first text that you think of describes the code. Before you write the title, follow the wrong line to the person who notices it:
+
+- A user notices it: the title says what they see. "The AI gets 0 for a delay that was not calculated", not "`tileValue` changes `null` to 0".
+- Only a developer notices it: the title says what is wrong for the next change, and "Effect" says the cost. "Three reports use different rules for old progress data", not "`isStale` has three copies".
+- Two copies of one rule: check if they already give different results today. Run one case if you can, because "can become different later" is a weaker finding than "is different now".
+- Code that nothing uses: say why it can never run, and what the team must maintain because of it.
+
+**Extra in the report:** the results of lint and typecheck compared with the target go in "Good" or, if they did not run, in "What you did not check".
+
 ## Your files
 
 The paths are in the run folder. Do not make other files or folders there, except your result.

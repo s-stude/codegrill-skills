@@ -88,7 +88,7 @@ The paths are in the run folder. Do not make other files or folders there, excep
 
 ## The review
 
-Save it as `step-results/verdict.md`. It replaces the general report format of the rules. Write for a person who decides about the merge and has not read the other files. The first screen answers "can we merge it?", the second "who does what?", and the rest is only for the person who does one of the items. Explain the business effect first, and the code after it.
+Save it as `step-results/verdict.md`. It replaces the general report format of the rules. It replaces the order of the report and the form of a finding there, but the rules for titles and "The language" are valid here too: write a title again if it is not clear without the text below it, also when a step wrote it. Write for a person who decides about the merge and has not read the other files. The first screen answers "can we merge it?", the second "who does what?", and the rest is only for the person who does one of the items. Explain the business effect first, and the code after it.
 
 ```markdown
 # Review of <!number: title, or the Subject of context.md>
@@ -222,7 +222,7 @@ Highest IDs: <the highest number that was ever used for each lens and QA, for ex
 
 - **The result and the list cannot contradict each other.** `NO-MERGE` has at least one item in "Must do", and `MERGE` has none. An item that does not block is never in "Must do", also when it is cheap. Do not write "recommended before the merge": an item blocks, or it is optional.
 - If a step has no usable result, "Must do" has a row `RUN-1` without a link: run the job again, with the command of the warning block. Conflicts with the target come first in all other cases.
-- One row is one piece of work for one person, in one short sentence. The reason, the example and the code are in the details.
+- One row is one piece of work for one person, in one short sentence. "What" says what must be different after the work, and not only the name of the problem. The reason, the example and the code are in the details.
 - The order is the time, and the lens is a column. Inside a group, put the most important item first.
 - "Where" in "Later" is a separate MR, a separate task or the backlog. Give the items that belong in one MR the same name there.
 - Group 6 has the items with the state "open, lens not run again", and no other group has them. "Group in its run" is the group where the item was first, for example "must do".

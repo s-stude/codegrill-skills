@@ -43,10 +43,41 @@ Highest severity that existed before: <the same scale>
 
 The final verdict on the change (`merge` or `no-merge`) comes from these lines of all the steps and from the conflicts with the target in `context.md`, and only the `verdict` session gives it. Do not give a merge verdict in your own step. Choose the severity by the effect, not by the verdict that you expect. Then:
 
-1. Answer: one or two sentences that answer the question of the job.
-2. Findings, the worst first: what occurs, where (`file:line`), a concrete example, the evidence mark, and what to do. Use the severities in `rules.md`: `blocker`, `critical`, `major`, `minor`.
-3. Existed before this change (if any).
-4. For other jobs (if any).
-5. What you did not check.
+1. **Answer:** one to three sentences that answer the question of the job and name the main problems with their numbers.
+2. **At a glance:** a table with one row for each finding: number, severity, problem, what must change. The reader sees here what is bad and what to do.
+3. **Good:** a few specific things that you checked and found correct, and if you read them or ran them. Do not say that the full feature works.
+4. **Findings,** the worst first, in the form below. Use the severities in `rules.md`: `blocker`, `critical`, `major`, `minor`.
+5. **Existed before this change** (if any).
+6. **For other jobs** (if any).
+7. **What you did not check.** If a gap changes the answer, say it in the answer too.
 
-Keep it short enough to read in a terminal. The user may not know this domain: explain the business effect before the code, and decide the expected behaviour yourself instead of asking, but show the assumption.
+Without findings, leave out the table and say it in the answer. The extra parts that your prompt asks for stay, in the place that it names.
+
+### The form of a finding
+
+```markdown
+### <number>. <severity>: <who or what gets which wrong result, and when>
+
+**Effect:** what goes wrong, for whom, and why it matters.
+**Example:** real values, the expected result and the actual result. Some cases are a small table.
+**Change needed:** first what must be true after the correction, then the smallest way to do it.
+**Where and why:** the cause in one or two sentences, then each `file:line` and what is wrong there.
+**Evidence:** the mark, the script or source, and what is only `[inferred]` or was not run.
+```
+
+- **The reader must understand the title without the text below it.** It tells the result that a person sees, and not how the code makes it. Use approximately 15 words, no chain of causes and no internal names.
+  - Not clear: "Reports are open to users whose data the server cuts, and the builders count the cut data as facts."
+  - Clear: "Reports show paid invoices as overdue to users who may not see all the project data."
+- The order stays the same: the problem, then the correction, then the code. A person who decides can stop after "Change needed", and a developer reads on.
+- If only developers have the problem, say that and name the cost for them. Do not invent a failure for the user.
+- If you must assume the expected result, decide it yourself instead of asking, and write "Assumption:" in "Change needed". If there is a second way to correct it, say which one you recommend.
+- A small finding can have one sentence for each part, and "Effect" and "Example" can be one part. A finding about docs, tests or history has the text, the missing test or the decision as its example.
+
+### The language
+
+The user may not know this domain and reads in a terminal.
+
+- One sentence has one idea. Say who does what: "the server removes the dates", not "the cut data".
+- Use one word for one thing in the full report. Explain a word of the domain or the code where it occurs first: "the digest (the data that the AI gets)". Names of functions, fields and rights belong in "Where and why". If one thing has two names in the code, say it once.
+- Write the full thought: "Pass `isLocal` to `canReadReportType` in the export window", not "Give `isLocal` too".
+- Make a report shorter with simpler sentences, and never without a case, a number, a code location or a limit of the evidence.
