@@ -49,7 +49,7 @@ The final verdict on the change (`merge` or `no-merge`) comes from these lines o
 
 1. **Answer:** one to three sentences that answer the question of the job and name the main problems with their numbers.
 2. **At a glance:** a table with one row for each finding: number, severity, problem, what must change. The reader sees here what is bad and what to do. The number is a link to the heading of the finding: `[1](#finding-1)`. Link to a finding in the same way in all other places of the report.
-3. **Good:** a few specific things that you checked and found correct, and if you read them or ran them. Do not say that the full feature works.
+3. **Good:** a few specific things that you checked and found correct, and if you read them or ran them. Try to break each claim with one case before you write it, because the others stop to look there. Do not say that the full feature works.
 4. **Findings,** the worst first, in the form below, with a severity from "The severity".
 5. **Existed before this change** (if any).
 6. **For other jobs** (if any).
