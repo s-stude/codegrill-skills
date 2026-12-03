@@ -52,15 +52,19 @@ The paths are in the run folder. Do not make other files or folders there, excep
    - `no-merge`: at least one step has a `blocker`, `critical` or `major` that this change causes, after your check, or `context.md` warns about conflicts with the target.
    - `merge`: all that this change causes is `minor`, or there is nothing, and there are no conflicts with the target.
 
-   **The result has a scope if some lenses were not run.** The team runs some lenses during the work and after corrections, and all of them before the merge. So a lens that was not run does not block and is not a reason for `no-merge`. But `merge` then says only that these lenses found nothing that blocks, and the reader must see that in the heading and in the line below it:
+   **The result is only about the lenses that ran.** The team runs some lenses during the work and after corrections, and all of them before the merge. So a lens that was not run does not block and is not a reason for `no-merge`. But `merge` then says only that these lenses found nothing that blocks, and the reader must see that directly above the result:
 
    ```markdown
-   ## Result: MERGE (only bugs, code-review)
+   **Lenses ran:** bugs, code-review
 
-   Not run on this commit: conflicts, docs, history, test-coverage, ux. This is not a full review: run all lenses before the merge.
+   **Lenses skipped:** conflicts, docs, history, test-coverage, ux
+
+   This is not a full review: run all lenses before the merge.
+
+   ## Result: MERGE
    ```
 
-   If "Not run on this commit" is `none`, the heading has no scope and that line is not there.
+   "Lenses ran" has all lenses of this review, also those with a result in an older run. A lens without a usable result has "(no result)" after its name. "Lenses skipped" is "Not run on this commit" of your brief. If that is `none`, write "**Lenses skipped:** none" and leave out the line about the full review. The heading "Result" has only `MERGE` or `NO-MERGE`.
 
    A `missing` test level always gives `no-merge`, also when all the other steps are clean. Say it in the first sentence of the verdict: "Tests are missing at <levels>, and they are possible." A result of `test-coverage` without the table of levels is from an old version of the prompt: decide the levels yourself with its rule.
 
@@ -91,9 +95,13 @@ Save it as `step-results/verdict.md`. It replaces the general report format of t
 
 <the warning block, if the review is not complete>
 
-## Result: <MERGE / NO-MERGE><, if some lenses were not run: (only <lenses of this review>)>
+**Lenses ran:** <lenses of this review>
 
-<"Not run on this commit: ...", if some lenses were not run>
+**Lenses skipped:** <the lenses that were not run on this commit, or "none">
+
+<"This is not a full review: run all lenses before the merge.", if some lenses were skipped>
+
+## Result: <MERGE / NO-MERGE>
 
 **<Why, in one or two sentences.>**
 
@@ -103,13 +111,13 @@ Save it as `step-results/verdict.md`. It replaces the general report format of t
 - **What it costs:** what the user loses, and the workaround.
 - **What is safe:** what the steps checked and found correct.
 - **What stays wrong:** the worst problem that existed before.
-- **Main unknown:** the largest risk that nobody checked. With a scope, this can be a lens that was not run.
+- **Main unknown:** the largest risk that nobody checked. This can be a lens that was skipped.
 
 | Lens | In the step's result | After the check | Blocks | In short |
 | --- | --- | --- | --- | --- |
 | [Tests](#tests) | major | **major** | **yes** | one sentence, and the ID that decides |
 
-## Since the last verdict (<its run, its short SHA, and its scope if it had one>)
+## Since the last verdict (<its run, its short SHA, and the lenses that ran, if some were skipped>)
 
 | State | Findings |
 | --- | --- |
@@ -234,8 +242,8 @@ Highest IDs: <the highest number that was ever used for each lens and QA, for ex
 
 Before you save, check that each link to an ID has its heading, that each ID of the details has a row or the reason why it has none, and that each linked file exists.
 
-Leave out a group, a lens section or a line of the summary that has nothing to say, but never "Result", the table of lenses with all its rows, "Action items", "Not checked" and "About this review". If a lens has no section, its row has no link. Comprehensive means that no fact of a finding is lost, not that everything is repeated. The review becomes shorter because each finding is told once and in few words, never because a case, a code location, a cause or a fix is left out. There is no limit for the length of the details: only the part above them must be short.
+Leave out a group, a lens section or a line of the summary that has nothing to say, but never "Lenses ran", "Lenses skipped", "Result", the table of lenses with all its rows, "Action items", "Not checked" and "About this review". If a lens has no section, its row has no link. Comprehensive means that no fact of a finding is lost, not that everything is repeated. The review becomes shorter because each finding is told once and in few words, never because a case, a code location, a cause or a fix is left out. There is no limit for the length of the details: only the part above them must be short.
 
-In the session, give the action items of groups 1 to 4, the table "Since the last verdict" and the path of the full review. End with the result and the table of lenses, so that it is the last thing the user reads.
+In the session, give the action items of groups 1 to 4, the table "Since the last verdict" and the path of the full review. End with the lenses that ran and were skipped, the result and the table of lenses, so that it is the last thing the user reads.
 
 The review is a local file. Do not send it or parts of it to GitLab.
