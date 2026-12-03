@@ -40,7 +40,7 @@ If your commands run in a sandbox, as in Codex, ask for the permission to run th
 
    Ask only if the words fit two subjects. Only commits can be grilled. If the user has only an idea or uncommitted changes, say that and stop.
 
-2. **Choose the jobs.** Run the lenses of the skill that sent you here. If the user names lenses, run those instead: `@@skill:change@@ 160 history ux` runs two. Do not leave out a lens because the change looks simple: a job with nothing to find is short. `verdict` always follows. `@@skill:change@@ 160 verdict` starts no lens and joins the results that are already there: skip step 3 and use the newest run of the subject (`bash @@dir@@/scripts/list-runs.sh tmp/grill-change/mr-160`, the first line).
+2. **Choose the jobs.** Run the lenses of the skill that sent you here. If the user names lenses, run those instead: `@@skill:change@@ 160 history ux` runs two. Do not leave out a lens because the change looks simple: a job with nothing to find is short. `verdict` always follows. `@@skill:change@@ 160 verdict` starts no lens and joins the results that are already there: skip step 3 and use the newest run of the subject that has a brief in `steps/`, because a run without one was never started (`bash @@dir@@/scripts/list-runs.sh tmp/grill-change/mr-160` lists the runs, the newest first).
 
 3. **Collect the context once for each run.** It makes a new run with its own snapshot, also when the commit is the same. All jobs of the run read this snapshot, so they judge the same commit.
 
@@ -96,7 +96,7 @@ If your commands run in a sandbox, as in Codex, ask for the permission to run th
 
 ## Files
 
-Everything about one subject is in its folder in `tmp/grill-change/`: `mr-<number>`, `branch-<name>`, `remote-<name>` or `range-<base>-<last>`. Each run, with all or only some lenses, has its own folder there: `mr-160/run-001`, `mr-160/run-002`. The files of a run never move. The table shows one run.
+Everything about one subject is in its folder in `tmp/grill-change/`: `mr-<number>`, `branch-<name>`, `remote-<name>` or `range-<base>-<last>`. Each run, with all or only some lenses, has its own folder there: `mr-160/run-001`, `mr-160/run-002`. The files of a run never move. A run with only a snapshot is from a collection after which no job was started. The table shows one run.
 
 | File | What |
 | --- | --- |

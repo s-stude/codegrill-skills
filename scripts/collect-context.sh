@@ -398,29 +398,24 @@ if [ -n "$LAST" ] && [ -z "$SAME" ] && [[ "$OWN" = UNKNOWN* ]] && grep -qxF -- "
 	stop "GitLab could be read for the last run of this commit, $LAST, and it cannot be read now. Nothing was changed. Give this shell access to GitLab (glab auth status) and run it again" 4
 fi
 
-if [ -n "$LAST" ] && [ -z "$(find "$LAST/steps" -name '*-brief.md' 2>/dev/null)" ]; then
-	# Nobody started a job there
-	DIR="$LAST"
-	find "$DIR" -maxdepth 1 -type f -delete
-else
-	if [ -n "$SAME" ]; then
-		echo "The data did not change since $LAST. The verdict of the new run also uses the results that are there" >&2
-	elif [ -n "$LAST" ]; then
-		echo "The commit, the goal, the MR or the target branch changed since $LAST. A lens that does not run again is not checked on this commit" >&2
-	elif [ -e "$SUBJECT_DIR/context.md" ]; then
-		echo "$SUBJECT_DIR has files of an older version of this skill. They stay there and are not read, so the verdict cannot compare with them" >&2
-	fi
-
-	mkdir -p "$SUBJECT_DIR"
-	newest=$("$BASH" "$SCRIPTS/list-runs.sh" "$SUBJECT_DIR" | head -n 1)
-	newest="${newest#run-}"
-	number=$((10#${newest:-0} + 1))
-	# mkdir fails if another process took the number first
-	until DIR="$SUBJECT_DIR/$(printf 'run-%03d' "$number")" && mkdir "$DIR" 2>/dev/null; do
-		[ -e "$DIR" ] || stop "$DIR could not be created" 1
-		number=$((number + 1))
-	done
+if [ -n "$SAME" ]; then
+	echo "The data did not change since $LAST. The verdict of the new run also uses the results that are there" >&2
+elif [ -n "$LAST" ]; then
+	echo "The commit, the goal, the MR or the target branch changed since $LAST. A lens that does not run again is not checked on this commit" >&2
+elif [ -e "$SUBJECT_DIR/context.md" ]; then
+	echo "$SUBJECT_DIR has files of an older version of this skill. They stay there and are not read, so the verdict cannot compare with them" >&2
 fi
+
+# Always a new run, also if nobody started a job in the last one: a job can start there at any moment, and its snapshot must not change
+mkdir -p "$SUBJECT_DIR"
+newest=$("$BASH" "$SCRIPTS/list-runs.sh" "$SUBJECT_DIR" | head -n 1)
+newest="${newest#run-}"
+number=$((10#${newest:-0} + 1))
+# mkdir fails if another process took the number first
+until DIR="$SUBJECT_DIR/$(printf 'run-%03d' "$number")" && mkdir "$DIR" 2>/dev/null; do
+	[ -e "$DIR" ] || stop "$DIR could not be created" 1
+	number=$((number + 1))
+done
 
 mv "$NEW"/* "$DIR/"
 echo "$DIR"
