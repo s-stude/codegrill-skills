@@ -46,11 +46,20 @@ if [ "$JOB" = verdict ]; then
 		[ "$lens" != verdict ] || continue
 		if [ -e "$DIR/steps/$lens-brief.md" ]; then started="$started $lens"; else left="$left $lens"; fi
 	done
+	# The files keep their time when they are moved to previous/. A round without a verdict has no such file
+	last=""
+	for file in "$DIR"/previous/*/step-results/verdict.md "$DIR"/previous/verdict-*.md; do
+		if [ -s "$file" ] && { [ -z "$last" ] || [ "$file" -nt "$last" ]; }; then last="$file"; fi
+	done
 	HEADER="
 5. The scope of this review:
 
 Lenses of this round:$started
 Not run on this commit:${left:- none}
+
+6. What was open before:
+
+The last verdict: ${last:-none}
 "
 else
 	# verdict waits for this line. The question can name another commit of the same change, such as its squash commit

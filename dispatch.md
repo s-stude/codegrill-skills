@@ -93,9 +93,9 @@ Everything about one subject is in its folder in `tmp/grill-change/`: `mr-<numbe
 | `steps/<job>-brief.md` | what the companion was asked to do: the paths and the user's question |
 | `step-results/<job>.md` | the answer of the job |
 | `step-results/verdict.md` | the review of the change, from all the results |
-| `previous/` | older results: of a job that ran again, or all files of an older round |
+| `previous/` | older results: of a job that ran again, or all files of an older round. Only `verdict` reads one file there, the last verdict |
 
-One snapshot is one round of the review. To run a job again in the same round, skip step 3 and use the folder that is there. Collect again when the change may be different now, with the same `--goal` and `--target`. If the commit, the base, the target branch, the goal, or the text or comments of the MR changed, `collect-context.sh` moves everything to `previous/`, and all the jobs must run again. It stops with exit code 6 while sessions of the old round are open: ask the user and close them in the same way.
+One snapshot is one round of the review. To run a job again in the same round, skip step 3 and use the folder that is there. Collect again when the change may be different now, with the same `--goal` and `--target`. If the commit, the base, the target branch, the goal, or the text or comments of the MR changed, `collect-context.sh` moves everything to `previous/`, and a new round starts. After corrections, run only the lenses that the user wants again: `verdict` also reads the last verdict, says what is fixed, still there and new, and keeps the open findings of the lenses that did not run again. Those are "not run on this commit", so run all the lenses one last time before the merge. `collect-context.sh` stops with exit code 6 while sessions of the old round are open: ask the user and close them in the same way.
 
 ## Read only
 

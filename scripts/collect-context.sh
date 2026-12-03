@@ -405,7 +405,7 @@ if [ -e "$DIR/context.md" ] && ! cmp -s "$NEW/snapshot-id.txt" "$DIR/snapshot-id
 		[ "$item" = "$DIR/previous" ] || mv "$item" "$OLD/"
 	done
 	shopt -u dotglob
-	echo "The commit, the goal, the MR or the target branch changed. The old results are now in $OLD: run all the jobs again" >&2
+	echo "The commit, the goal, the MR or the target branch changed. The old results are now in $OLD, and a new round starts: a lens that does not run again is not checked on this commit" >&2
 fi
 
 mkdir -p "$DIR"

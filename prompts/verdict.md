@@ -24,9 +24,20 @@ The other sessions did not see each other. They found the same problem from diff
 
 6. **List what a person must still check.** List the effects of the diff: what a user, another program or the stored data gets from the change. For each one, say if the proof was done at this SHA and by whom (a step that ran it, or the author with evidence). The jobs read code and run small tests, so the check in the real app and the run on a real database are usually open. An open check does not change the verdict, but the reader must see it directly below the list of what blocks.
 
-7. **Write the review** in the form below, all sections except "Result". Write the details first and the action items from them. Then go through the list from step 2, item by item and fact by fact, with the step file open next to your text. An item with an ID in the review can still have lost a second case, a code location or its fix. Add what is missing. For `bugs.md`, do this for each line of each finding.
+7. **Compare with the last verdict**, if your brief names one. Do it after steps 1 to 6, so that it does not change how you judge this commit. Read it completely: its action items and their details are the only memory of the findings of the lenses that were not run again. Give each of its findings one state:
 
-8. **Verdict.** Do this last, when the review is complete, and put it at the top of the file. The answer is `merge` or `no-merge`, nothing between them.
+   - **Fixed:** you checked in the code at the SHA that the cause is gone, for each of its cases and code locations. If no lens names the finding again, that is not proof.
+   - **Still there:** also if only a part is fixed. Say which case is left. If a lens of this round did not find it again, add it to this review with its details: it counts for the result like each other finding of that lens.
+   - **Not correct:** a fact shows that it was never a problem, or the team decided against it. Name the fact or the decision.
+   - **Open, lens not run again:** all the findings, proposals and decisions of the lenses in "Not run on this commit". Do not check them. They do not change the result, but they stay in the review with all their details, so that the next verdict needs only this file.
+
+   What this round found and the last verdict does not have is **new**.
+
+   An ID is for one finding in all rounds. A finding that is still there or open keeps its ID, also if its text or severity changes. A new one gets the next free number of its lens, after the highest number in the last verdict. Never use the ID of a fixed finding again. The IDs of `QA` follow the same rule.
+
+8. **Write the review** in the form below, all sections except "Result". Write the details first and the action items from them. Then go through the list from step 2, item by item and fact by fact, with the step file open next to your text. An item with an ID in the review can still have lost a second case, a code location or its fix. Add what is missing. For `bugs.md`, do this for each line of each finding.
+
+9. **Verdict.** Do this last, when the review is complete, and put it at the top of the file. The answer is `merge` or `no-merge`, nothing between them.
 
    Make one row for each step result in the table of lenses: the highest severity caused by this change that the step gave, the same after your check (steps 4 and 5), if it blocks, and the finding that decides it. Then apply the rule:
 
@@ -90,6 +101,16 @@ Save it as `step-results/verdict.md`. It replaces the general report format of t
 | --- | --- | --- | --- | --- |
 | [Tests](#tests) | major | **major** | **yes** | one sentence, and the ID that decides |
 
+## Since the last verdict (<its short SHA, and its scope if it had one>)
+
+| State | Findings |
+| --- | --- |
+| Fixed, checked in the code | BUG-1, BUG-3 |
+| Still there | [BUG-4](#bug-4): what is left |
+| New | [BUG-12](#bug-12) |
+| Not correct | CODE-2: the fact |
+| Open, lens not run again | [UX-1](#ux-1), [TEST-1](#test-1) |
+
 ## Action items
 
 Each ID is a link to the details.
@@ -109,6 +130,9 @@ These checks do not change the result of this review. If one of them fails, stop
 
 ### 5. Later
 | ID | Lens | What | Who | Where |
+
+### 6. Open from earlier rounds: not checked on this commit
+| ID | Lens | What | Who | Group in its round |
 
 ---
 
@@ -152,6 +176,11 @@ What is proved and what is not, and the table of the six levels: level, feasible
 ### QA-1
 ### Not checked
 
+## Open from earlier rounds
+### UX-1
+**From the round of <short SHA>, not checked on this commit. <The first bold line of the finding.>**
+<All the other lines of the finding, without changes.>
+
 ## Disagreements between the results
 | Topic, with the ID | What differed | Decision and why |
 
@@ -179,6 +208,7 @@ Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with 
 - One row is one piece of work for one person, in one short sentence. The reason, the example and the code are in the details.
 - The order is the time, and the lens is a column. Inside a group, put the most important item first.
 - "Where" in "Later" is a separate MR, a separate task or the backlog. Give the items that belong in one MR the same name there.
+- Group 6 has the items with the state "open, lens not run again", and no other group has them. "Group in its round" is the group where the item was first, for example "must do".
 - An item is in one group only. A decision of the team can also have a row in "Later" for the work that follows from a yes.
 
 **The details:**
@@ -188,12 +218,14 @@ Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with 
 - A finding that needs no work (an accepted loss, for example) has an ID and a section too, and no row in the action items. Say why it is accepted.
 - **Bugs keep all the details of `bugs.md`.** Start from its text and add what the other jobs and your own check found. Do not summarize it: keep the tables, numbers, conditions, code locations and the fix. Change only what your check showed to be wrong, and say so. Leave out a line of the form only if no source has anything for it. Bugs with different causes have their own sections, also when they are small. The developer must be able to repeat and correct the bug from this section alone.
 - Put the text to paste in a code block. Put long proposals (test code, mock-ups) as a short summary and a relative link to the file that has them.
+- The section "Since the last verdict" and the group and section "Open from earlier rounds" are there only if the brief names a last verdict and they have something to say. A fixed or not correct finding has no details any more, so its ID has no link.
+- If a detail links to a file that was moved to `previous/`, correct the link.
 - The order of the lenses is the same in the table and in the details: the lens that blocks first.
 
 Before you save, check that each link to an ID has its heading, that each ID of the details has a row or the reason why it has none, and that each linked file exists.
 
 Leave out a group, a lens section or a line of the summary that has nothing to say, but never "Result", the table of lenses with all its rows, "Action items", "Not checked" and "About this review". If a lens has no section, its row has no link. Comprehensive means that no fact of a finding is lost, not that everything is repeated. The review becomes shorter because each finding is told once and in few words, never because a case, a code location, a cause or a fix is left out. There is no limit for the length of the details: only the part above them must be short.
 
-In the session, give the action items of groups 1 to 4 and the path of the full review. End with the result and the table of lenses, so that it is the last thing the user reads.
+In the session, give the action items of groups 1 to 4, the table "Since the last verdict" and the path of the full review. End with the result and the table of lenses, so that it is the last thing the user reads.
 
 The review is a local file. Do not send it or parts of it to GitLab.
