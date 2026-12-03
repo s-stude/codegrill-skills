@@ -388,6 +388,11 @@ GOAL_SOURCE="${GOAL:+the words of the user}"
 
 # Results of another state of the change, its MR or the target branch must not mix with the new ones
 if [ -e "$DIR/context.md" ] && ! cmp -s "$NEW/snapshot-id.txt" "$DIR/snapshot-id.txt"; then
+	# Without GitLab, the same commit looks different, and good results would be replaced by a poorer round
+	if [[ "$OWN" = UNKNOWN* ]] && grep -qxF -- "- SHA: $SHA" "$DIR/context.md" && ! grep -q '^- Own MR: UNKNOWN' "$DIR/context.md"; then
+		stop "GitLab could be read for the present round of this commit, and it cannot be read now. Nothing was changed. Give this shell access to GitLab (glab auth status) and run it again, or use the round that is there: $DIR" 4
+	fi
+
 	old=$("$BASH" "$SCRIPTS/open-sessions.sh" "$DIR")
 	if [ -n "$old" ]; then
 		echo "The data of \"$SUBJECT\" changed, and these sessions still use the old data. Nothing was changed here." >&2

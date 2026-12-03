@@ -24,6 +24,8 @@ The verdict does not replace the final QA of the project: `merge` is not `pass`,
 
 The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab` with a login to the GitLab of the project. If the context says that GitLab could not be read, check `jq` and `glab auth status` first.
 
+If your commands run in a sandbox, as in Codex, ask for the permission to run the scripts of this skill outside it: they need the network, the GitLab login of the user and the socket of agterm. If the variables `AGTERM_ENABLED`, `AGTERM_SOCKET` and `AGTERM_SESSION_ID` are missing in your shell, but `agtermctl tree --json` shows your session, give them to each script. Without a GitLab login in your shell, tell the user what is then missing in the review. Do not look for a token.
+
 ## Steps
 
 1. **Find the subject**: what the user wants to grill. There are four kinds, and after this step all of them go the same way.
@@ -49,7 +51,7 @@ The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab`
 
    - `--goal` is what the change must do, in the words of the user, with the path of the plan if there is one. Give it when you know it from the conversation, above all when there is no MR. Do not invent it: without a goal, the jobs use the commit messages, and they cannot say that a promise is missing.
    - `--target` is the branch to merge into. Without it, the script takes the target of the open MR of this branch, or `master`. An MR has its own target.
-   - Exit code 7 means that this subject cannot be reviewed, and the message says why. Do not choose another subject without asking. A common reason is a branch or a commit that is already merged. For a commit in the target, the message names its merged MR if the MR has the same changes: ask the user if you can use it. Exit code 6 is explained in "Files".
+   - Exit code 7 means that this subject cannot be reviewed, and the message says why. Do not choose another subject without asking. A common reason is a branch or a commit that is already merged. For a commit in the target, the message names its merged MR if the MR has the same changes: ask the user if you can use it. Exit code 4 means that nothing was changed, and the message says what to do. Exit code 6 is explained in "Files".
 
    Then read the list at the top of `context.md`, and tell the user in one or two lines: the subject, the commit, the number of commits, the base, the own MR, how many sessions you open (each one costs tokens), and each warning. Do not wait for an answer, with two exceptions: a warning starts with "ASK THE USER FIRST" and the user has not answered that question already (for example, "review it again after the revert"), or a warning shows that this is not what the user asked for.
 
@@ -87,7 +89,7 @@ The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab`
    bash @@dir@@/scripts/wait-for-verdict.sh tmp/grill-change/mr-160
    ```
 
-   If a background command cannot wake you, do not run it and do not check again and again. Tell the user that you do not wait, and that they can ask you for the verdict when its session has finished.
+   In Codex, and in each program where the end of a background command does not wake you, do not run it. Do not wait in the foreground either, and do not read the sessions or the results again and again: each look costs a full turn, and a review can take an hour. End your turn with the links, say that you do not wait, and that the user can ask you for the verdict when its session has finished. When they ask, look one time if `step-results/verdict.md` is there. If it is, report it as below. If not, say that it is not ready.
 
    - Exit code 0 prints the path of the verdict. Read its first part, up to "Details", and give the user: the result with its scope, the table "Since the last verdict" if there is one, the group "Must do", and the path. If the review is not complete, say that first.
    - Exit code 8 means that there will be no verdict, and the message says why. Tell the user, and ask if you must start `verdict` again.
