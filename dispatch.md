@@ -9,7 +9,7 @@ Each job is a prompt in `prompts/<job>.md`. A separate Claude in its own agterm 
 | Job | The one question |
 | --- | --- |
 | `code-review` | Is the diff well made? |
-| `test-coverage` | Does each feasible test level have tests for the change, and is a use case missing? A feasible level without tests gives `no-merge` |
+| `test-coverage` | Does each feature of the change have a test at each feasible level, and is a use case missing? A main feature without one gives `no-merge` |
 | `history` | Did we do this before, and what from the past can we lose? |
 | `conflicts` | What does it break in app areas it does not touch? |
 | `bugs` | How can the changed code itself fail? |

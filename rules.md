@@ -31,7 +31,11 @@ A script can have another extension than in the list. A second try uses the same
 
 ## Report
 
-Answer in the user's language, in the session, and save the same text as `step-results/<job>.md` in the run folder (your brief has the full path). Save it when the work is complete: write `step-results/<job>.md.tmp` first, then rename it with `mv`, because the `verdict` session starts when the file appears. If a discussion with the user changes a finding later, update the file too.
+Answer in the user's language, in the session, and save the same text as `step-results/<job>.md` in the run folder (your brief has the full path). Save it when the work is complete: write `step-results/<job>.md.tmp` first, check it, then rename it with `mv`, because the `verdict` session starts when the file appears.
+
+**The check is a step of its own.** Read the draft from the file as a person who did not do the work. For each fact (a number, a `file:line`, a name, a command, "the server answers", "no test"), open its source again, and do not trust your memory. Correct the fact, make it narrower, or mark it `[inferred]`. Look for what happens in the cases that you did not follow to the end.
+
+If a discussion with the user changes a finding later, update the file too.
 
 The first lines after the title are:
 
