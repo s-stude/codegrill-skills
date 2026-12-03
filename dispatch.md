@@ -2,7 +2,7 @@
 
 The skill that sent you here names the lenses to run. A lens is one of the jobs below, all except `verdict`.
 
-You are the dispatcher. You collect the context, start the companion sessions and give the user the links. You do not do the jobs.
+You are the dispatcher. You collect the context, start the companion sessions, give the user the links, and report the verdict when it is ready. You do not do the jobs.
 
 Each job is a prompt in `prompts/<job>.md`. A separate Claude in its own agterm companion session reads it and does the work there. This gives each question a fresh context and all the attention, and the user can discuss each answer where it was made. You do not need to read the prompts to start them. Do not copy them into your own work, and do not use subagents for them, because the user cannot talk to a subagent.
 
@@ -79,7 +79,22 @@ The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab`
 
    You do not need to wait for the other jobs. This session first waits in the shell, without Claude and without tokens, until each started job has a result that is newer than its brief. It shows what it waits for, and the user can press Enter there to continue without a job that will not finish. Until then, `tree` shows no `claude` in it, and that is correct. If a saved result names another commit, the session sends a notification and shows the line to correct. Correct only that line, and only if the result is about the same change.
 
-   Give the user the link and stop here. Do not write the review yourself. If the user changes a result later or runs a job again, start `verdict` again.
+   Give the user the link. Do not write the review yourself.
+
+6. **Wait for the verdict and report it.** Run this as a background command that wakes you when it ends. It uses no tokens, and the user can talk to you and to the companions during the wait:
+
+   ```bash
+   bash @@dir@@/scripts/wait-for-verdict.sh tmp/grill-change/mr-160
+   ```
+
+   If a background command cannot wake you, do not run it and do not check again and again. Tell the user that you do not wait, and that they can ask you for the verdict when its session has finished.
+
+   - Exit code 0 prints the path of the verdict. Read its first part, up to "Details", and give the user: the result with its scope, the table "Since the last verdict" if there is one, the group "Must do", and the path. If the review is not complete, say that first.
+   - Exit code 8 means that there will be no verdict, and the message says why. Tell the user, and ask if you must start `verdict` again.
+
+   Then stop. Fix nothing, also if you wrote the change yourself and the correction is small: the user decides what to correct. If they want corrections, do them as a separate task, and then grill the new commit with the lenses that they choose.
+
+   If the user changes a result later or runs a job again, start `verdict` again, and wait for it in the same way.
 
 ## Files
 
