@@ -1,6 +1,6 @@
 # The form of a test report
 
-For the job `test-coverage`, when it writes its result. It adds to "Report" in `rules.md`.
+For the job `test-coverage`, when it writes its result. The job `bugs` uses only "The form of a missing test case". It adds to "Report" in `rules.md`.
 
 ## The form of a test finding
 
@@ -53,7 +53,15 @@ The section "Missing test cases" has every case that you recommend for the featu
 - A BDD case has Given / When / Then in place of "Start", "Action" and "Expected", with the branch, the file name, a feature to copy, the command, the id of the use case, and "proposed" after each new id. It tells the same things: rights, dates and exact values. Use dates as that branch does ("today", "day +4"). Say which steps have no code there yet.
 - Do not check the exact text of the AI model. A replaced answer of the model can still test that the note is shown, saved and paid.
 
-**The order of the report:** Answer, At a glance, Good, Test levels, Findings, Missing test cases, Features, Use cases, Do the tests work, then the other sections of the rules.
+**For the job `bugs`,** the form is the same, with these changes:
+
+- The section is "Test cases for the bugs", and the heading is `### Bug case <number>` with the link `[Bug case 1](#bug-case-1)`, because `test-coverage` has its own `Case 1`.
+- Write only the cases that find the bugs of the report and check their corrections. Do not look for the missing tests of all features.
+- **Start** can say "the data of [Finding 1](#finding-1)" and add only what is different, for example the names of the fields in the code.
+- **Why no test failed** is one more line: the nearest existing test, and the value or state that it does not have. If you did not look, say so.
+- **Expected** is the correct result, so the case must fail at the SHA. Say if you ran it. Give exact values: a comparison of two outputs passes when both have the same mistake.
+
+**The order of the report for `test-coverage`:** Answer, At a glance, Good, Test levels, Findings, Missing test cases, Features, Use cases, Do the tests work, then the other sections of the rules.
 
 - **Answer:** if a main feature has a `missing` test, the first sentence names the feature, the level and the finding.
 - **Test levels:** a table with one row for each of the six levels: feasible (yes / no, and the proof), the main features with a `missing` test and their findings, and if the tests of this level ran at this SHA.

@@ -43,7 +43,7 @@ The paths are in the run folder. Do not make other files or folders there, excep
 
    An ID is for one finding in all runs. A finding that is still there or open keeps its ID, also if its text or severity changes. A new one gets the next free number of its lens, after the number in the line "Highest IDs" at the end of the last verdict. If that line is not there, use the highest number in the whole file. Never use the ID of a fixed finding again. The IDs of `QA` follow the same rule.
 
-8. **Write the review** in the form below, all sections except "Result". Write the details first and the action items from them. Then go through the list from step 2, item by item and fact by fact, with the step file open next to your text. An item with an ID in the review can still have lost a second case, a code location or its fix. Add what is missing. For `bugs.md`, do this for each line of each finding, and for `test-coverage.md` for each line of each case.
+8. **Write the review** in the form below, all sections except "Result". Write the details first and the action items from them. Then go through the list from step 2, item by item and fact by fact, with the step file open next to your text. An item with an ID in the review can still have lost a second case, a code location or its fix. Add what is missing. For `bugs.md`, do this for each line of each finding and of each bug case, and for `test-coverage.md` for each line of each case.
 
 9. **Verdict.** Do this last, when the review is complete, and put it at the top of the file. The answer is `merge` or `no-merge`, nothing between them.
 
@@ -173,7 +173,7 @@ What is proved and what is not, the table of the six levels, and the table of th
 ### Missing test cases
 
 ### Case 1
-<The full case of `test-coverage.md`, with the link to its TEST-n>
+<The full case of `test-coverage.md` or `bugs.md`, with the links to its TEST-n and BUG-n>
 
 ## Code
 ## Bugs
@@ -181,13 +181,16 @@ What is proved and what is not, the table of the six levels, and the table of th
 ### BUG-1
 **<severity>, <blocks / caused by this change / existed before>: <title>.** What occurs, and the effect for the user.
 
-- Steps: the start state, with its dates and numbers, and what the user does
+- Start: all the data, with its dates and numbers, the settings and the rights
+- Steps: what the user does, numbered, and if somebody did it in the app
 - Expected: and how we know it
 - Actual: a table if there are some cases
 - Other cases: each different one, with its numbers
 - Where: each file:line and what is wrong there, evidence mark, confirmed / probable / possible
 - Cause:
-- Do: the smallest fix, its conditions, and the test to add
+- Do: the smallest fix, its conditions, and what must stay the same
+- Tests: the links to the cases, or the test that already finds the bug
+- Related areas: each other output or neighbour, how it is connected, wrong / correct / not checked, and what to check after the fix
 - Limits: who is affected, how often, and what is assumed or not checked
 - Sources: jobs, and the link to the script in `evidence/` that shows the bug
 
@@ -240,8 +243,8 @@ Highest IDs: <the highest number that was ever used for each lens and QA, for ex
 - Each action item has one section, and the heading is only the ID (`### TEST-1`), so that the link `[TEST-1](#test-1)` works in each viewer. The title is the first bold line below it.
 - Tell each finding once, in the lens where the work is, also when five steps found it. All other places link to the ID.
 - A finding that needs no work (an accepted loss, for example) has an ID and a section too, and no row in the action items. Say why it is accepted.
-- **Bugs keep all the details of `bugs.md`.** Start from its text and add what the other jobs and your own check found. Do not summarize it: keep the tables, numbers, conditions, code locations and the fix. Change only what your check showed to be wrong, and say so. Leave out a line of the form only if no source has anything for it. Bugs with different causes have their own sections, also when they are small. The developer must be able to repeat and correct the bug from this section alone.
-- **Missing tests keep all the details of `test-coverage.md`.** Keep each case with its start state, action, exact expected result, level, test file, test to copy and command, and write each case once. Change a case only if your check showed that it is wrong, and say so. Change the links from its findings to the `TEST-n`. A case keeps its number, but if an open case from an earlier run has the same one, give the new case the next free number and correct its links: a heading can be there only once. Keep the proof that a missing test is possible. Never replace a case with "add tests" or with only the link to the proposal: the contributor must be able to write the test from this review alone.
+- **Bugs keep all the details of `bugs.md`.** Start from its text and add what the other jobs and your own check found. Do not summarize it: keep the tables, numbers, conditions, code locations and the fix. Change only what your check showed to be wrong, and say so. Leave out a line of the form only if no source has anything for it. Bugs with different causes have their own sections, also when they are small. The developer must be able to repeat and correct the bug from this section and its test cases alone. If another job checked a related area that `bugs` did not check, write its result there.
+- **Missing tests keep all the details of `test-coverage.md` and of the bug cases in `bugs.md`.** Keep each case with its start state, action, exact expected result, level, test file, test to copy and command, and write each case once. Change a case only if your check showed that it is wrong, and say so. Change the links from its findings to the `TEST-n` or `BUG-n`. All cases are in one list "Missing test cases" with headings `### Case <number>`. It is under "Tests", or under "Bugs" if `test-coverage` is not in this review. A case of `test-coverage` keeps its number, but if an open case from an earlier run has the same one, it gets the next free number. A bug case always gets the next free number. Correct the links: a heading can be there only once. Two cases are one only if the start state, the action, the expected result and the level are the same: then keep one, with links to both findings. A bug case is part of the work of its `BUG-n`, so do not make a `TEST-n` only for it. Keep the proof that a missing test is possible. Never replace a case with "add tests" or with only the link to the proposal: the contributor must be able to write the test from this review alone.
 - **History keeps its connection to this change:** the source and how it ended, what this change does with it, and why that matters. A choice from earlier work is not a defect. It uses the usual groups of the action items, and a choice that needs no work has only its details. Keep the source of each item, and leave the section "Sources" in `history.md`.
 - Put the text to paste in a code block. Put long proposals (test code, mock-ups) as a short summary and a relative link to the file in `evidence/` that has them. Never link to `work/`: if the only proof is there, copy it to `evidence/verdict/` and link to the copy.
 - The section "Since the last verdict" and the group and section "Open from earlier runs" are there only if the brief names a last verdict and they have something to say. A fixed or not correct finding has no details any more, so its ID has no link.
