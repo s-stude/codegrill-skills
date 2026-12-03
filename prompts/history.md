@@ -42,7 +42,7 @@ The subject is this change, and the past is only the evidence. Keep an item from
 
    Check both cases and keep them apart:
    - **This change removes it:** it is in the base, and the code at the SHA does not have it any more. Read the removed lines of `diff.patch` for this: an old warning, check, test or case that disappears is easy to miss.
-   - **This change leaves it out:** it is in neither the target branch nor this change. Say if it was only an idea, stayed in an MR that was not merged, or was removed earlier. The users never had an idea that was not merged, so do not write that it was lost.
+   - **This change leaves it out:** it is in neither the base nor the code at the SHA. Say if it was only an idea, stayed in an MR that was not merged, or was removed before the base. The users never had an idea that was not merged, so do not write that it was lost.
 
    Recommend `carry over now`, `separate MR` or `leave it`, with the reason, and cite the comment that it comes from (MR, author, date, `note_<id>`). If people disagreed, show both sides and how it ended. Two different implementations are not a disagreement. "Resolved" or "fixed" in a thread is a claim: check it in the code. An old idea can be wrong today, because the app changed, so check it against the current code.
 
