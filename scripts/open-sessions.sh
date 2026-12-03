@@ -3,7 +3,7 @@
 set -euo pipefail
 
 DIR="${1:-}"
-[ -n "$DIR" ] || { echo "Usage: $0 <context folder> [job...]" >&2; exit 2; }
+[ -n "$DIR" ] || { echo "Usage: $0 <run folder> [job...]" >&2; exit 2; }
 shift
 [ "${AGTERM_ENABLED:-}" = 1 ] || exit 0
 

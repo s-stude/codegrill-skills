@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# Writes which other open MRs change the same files to <context folder>/overlaps.txt. Read only: it changes nothing in GitLab.
+# Writes which other open MRs change the same files to <run folder>/evidence/conflicts/overlaps.txt. Read only: it changes nothing in GitLab.
 set -euo pipefail
 
 DIR="${1:-}"
-[ -n "$DIR" ] && [ -f "$DIR/paths.txt" ] || { echo "Usage: $0 <context folder>" >&2; exit 2; }
+[ -n "$DIR" ] && [ -f "$DIR/paths.txt" ] || { echo "Usage: $0 <run folder>" >&2; exit 2; }
 
 if [ -z "${GITLAB_HOST:-}" ]; then
 	echo "GITLAB_HOST is not set: the scripts use gitlab.com. For another GitLab, set GITLAB_HOST to its host name." >&2
 fi
 export GITLAB_HOST="${GITLAB_HOST:-gitlab.com}"
 PROJECT="${GITLAB_PROJECT:?Set GITLAB_PROJECT to the URL-encoded path of the GitLab project, for example group%2Fproject}"
-OUT="$DIR/overlaps.txt"
+OUT="$DIR/evidence/conflicts/overlaps.txt"
+mkdir -p "$(dirname "$OUT")"
 # The MRs of the same branch: the change does not conflict with itself
 OWN=""
 [ ! -f "$DIR/own-mr.txt" ] || OWN=" $(tr '\n' ' ' < "$DIR/own-mr.txt")"

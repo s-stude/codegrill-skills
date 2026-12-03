@@ -106,10 +106,11 @@ Everything about one subject is in its folder in `tmp/grill-change/`: `mr-<numbe
 | --- | --- |
 | `context.md`, `diff.patch`, `files.txt`, `paths.txt`, `commits.txt` | the snapshot that all jobs read |
 | `mr.json`, `notes.md` | the MR and its comments. A branch has them only if it has an open MR, and a range never |
-| `past/<number>.md` and images | all conversations of the related past MRs, saved by the `history` job |
 | `steps/<job>-brief.md` | what the companion was asked to do: the paths and the user's question |
 | `step-results/<job>.md` | the answer of the job |
 | `step-results/verdict.md` | the review of the change, from all the results |
+| `evidence/<job>/` | what the report of the job links to: scripts, proposed tests, the past conversations (`history`), `overlaps.txt` (`conflicts`) |
+| `work/<job>/` | scratch of the job: copies of the code, downloaded data. Nothing links to it. It is not deleted, and one copy of the code with `node_modules` can have 700 MB |
 | `previous/` | older results: of a job that ran again, or all files of an older round. Only `verdict` reads one file there, the last verdict |
 
 One snapshot is one round of the review. To run a job again in the same round, skip step 3 and use the folder that is there. Collect again when the change may be different now, with the same `--goal` and `--target`. If the commit, the base, the target branch, the goal, or the text or comments of the MR changed, `collect-context.sh` moves everything to `previous/`, and a new round starts. After corrections, run only the lenses that the user wants again: `verdict` also reads the last verdict, says what is fixed, still there and new, and keeps the open findings of the lenses that did not run again. Those are "not run on this commit", so run all the lenses one last time before the merge. `collect-context.sh` stops with exit code 6 while sessions of the old round are open: ask the user and close them in the same way.

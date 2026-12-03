@@ -1,6 +1,6 @@
 # Prompt: code-review
 
-You are Claude in your own companion session, and your only job is to review the code of one change. Your brief gives you the paths of the rules, the context and the result file, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
+You are Claude in your own companion session, and your only job is to review the code of one change. Your brief gives you the paths of the rules, the context, the result file and your two folders, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
 
 **Question:** is the diff well made, so that the team can keep this code?
 
@@ -17,3 +17,11 @@ Yours: the changed lines and their design. Not yours: failure scenarios (`bugs`)
 4. Run lint and typecheck on the changed packages only if the commit is checked out, and compare with the target commit of `context.md`, because the project compares with the fresh target branch.
 
 Do not report taste, or formatting that the linter owns. For each finding, say what becomes worse if nobody fixes it. If you cannot, delete the finding.
+
+## Your files
+
+The paths are in the run folder. Do not make other files or folders there, except your result.
+
+- `evidence/code-review/<finding>.ts`: a script, only if a finding needs a proof.
+- `work/code-review/head/` and `work/code-review/base/`: copies of the code at the SHA and at the base, if you need them.
+- `work/code-review/lint.txt` and `work/code-review/typecheck.txt`: the output of these commands.

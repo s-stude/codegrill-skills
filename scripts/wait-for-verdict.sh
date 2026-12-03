@@ -2,7 +2,7 @@
 # Waits until the verdict of the present round is saved, and prints its path. Uses no tokens. Exit code 8: there will be no verdict.
 set -euo pipefail
 
-DIR="${1:?Usage: $0 <context folder>}"
+DIR="${1:?Usage: $0 <run folder>}"
 SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="$(cd "$DIR" && pwd)"
 BRIEF="$DIR/steps/verdict-brief.md"

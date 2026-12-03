@@ -2,7 +2,7 @@
 # Waits until every started job has saved a complete result for the present commit. Uses no tokens.
 set -euo pipefail
 
-DIR="${1:?Usage: $0 <context folder>}"
+DIR="${1:?Usage: $0 <run folder>}"
 SHA=$(sed -n 's/^- SHA: //p' "$DIR/context.md")
 [ -n "$SHA" ] || { echo "$DIR/context.md has no SHA: collect the context again" >&2; exit 2; }
 last=""

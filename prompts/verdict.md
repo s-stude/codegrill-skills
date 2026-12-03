@@ -1,10 +1,18 @@
 # Prompt: verdict
 
-You are Claude in your own companion session, and your only job is to join the results of the other sessions into one review of the change. Your brief gives you the paths of the rules, the context and the result file, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
+You are Claude in your own companion session, and your only job is to join the results of the other sessions into one review of the change. Your brief gives you the paths of the rules, the context, the result file and your two folders, and the user's question. Read the rules and the context before you start. Do the work yourself, here, and stay available: the user will read your answer in this session and ask you more.
 
 **Question:** what must the team know and do about this change, when all results are taken together?
 
 The other sessions did not see each other. They found the same problem from different sides, gave it different severities, and left notes for each other that nobody has read. The reader of your review will not open their files, so what you leave out is lost.
+
+## Your files
+
+The paths are in the run folder. Do not make other files or folders there, except your result.
+
+- `evidence/verdict/<finding-id>.ts`: a script of your own check, for example `BUG-1.ts`.
+- `work/verdict/head/` and `work/verdict/base/`: copies of the code at the SHA and at the base, if you need them.
+- `work/verdict/discussions.json`: the threads of the own MR, if you need more than `notes.md`.
 
 ## Steps
 
@@ -166,7 +174,7 @@ What is proved and what is not, and the table of the six levels: level, feasible
 - Cause:
 - Do: the smallest fix, its conditions, and the test to add
 - Limits: who is affected, how often, and what is assumed or not checked
-- Sources: jobs, and the path of the script that shows the bug
+- Sources: jobs, and the link to the script in `evidence/` that shows the bug
 
 ## Conflicts
 ## UX
@@ -185,7 +193,7 @@ What is proved and what is not, and the table of the six levels: level, feasible
 | Topic, with the ID | What differed | Decision and why |
 
 ## About this review
-Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with a usable result>. Without: <the other lenses of this round, or "none">. Not run on this commit: <from your brief>.
+Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with a usable result>. Without: <the other lenses of this round, or "none">. Not run on this commit: <from your brief>. Unexpected files: <each file or folder in the root of the run that is not the snapshot, `steps`, `step-results`, `evidence` or `work`. Leave the line out if there is none, and delete nothing>.
 Highest IDs: <the highest number that was ever used for each lens and QA, for example BUG-12, UX-7, QA-2>.
 ```
 
@@ -218,7 +226,7 @@ Highest IDs: <the highest number that was ever used for each lens and QA, for ex
 - Tell each finding once, in the lens where the work is, also when five steps found it. All other places link to the ID.
 - A finding that needs no work (an accepted loss, for example) has an ID and a section too, and no row in the action items. Say why it is accepted.
 - **Bugs keep all the details of `bugs.md`.** Start from its text and add what the other jobs and your own check found. Do not summarize it: keep the tables, numbers, conditions, code locations and the fix. Change only what your check showed to be wrong, and say so. Leave out a line of the form only if no source has anything for it. Bugs with different causes have their own sections, also when they are small. The developer must be able to repeat and correct the bug from this section alone.
-- Put the text to paste in a code block. Put long proposals (test code, mock-ups) as a short summary and a relative link to the file that has them.
+- Put the text to paste in a code block. Put long proposals (test code, mock-ups) as a short summary and a relative link to the file in `evidence/` that has them. Never link to `work/`: if the only proof is there, copy it to `evidence/verdict/` and link to the copy.
 - The section "Since the last verdict" and the group and section "Open from earlier rounds" are there only if the brief names a last verdict and they have something to say. A fixed or not correct finding has no details any more, so its ID has no link.
 - "Highest IDs" is the only memory of the IDs of closed findings. Copy the line from the last verdict and change only the numbers that this round made higher. Keep a lens that did not run or has no open finding.
 - If a detail links to a file that was moved to `previous/`, correct the link.

@@ -6,7 +6,7 @@ DIR="${1:-}"; JOB="${2:-}"; QUESTION="${3:-}"
 SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 
 [ -n "$DIR" ] && [ -f "$DIR/context.md" ] && [ -f "$DIR/snapshot-id.txt" ] && [ -f "$SKILL/prompts/$JOB.md" ] || {
-	echo "Usage: $0 <context folder> <job> [user's question]" >&2
+	echo "Usage: $0 <run folder> <job> [user's question]" >&2
 	echo "Jobs: $(cd "$SKILL/prompts" && ls | sed 's/\.md$//' | tr '\n' ' ')" >&2
 	exit 2
 }
@@ -52,12 +52,12 @@ if [ "$JOB" = verdict ]; then
 		if [ -s "$file" ] && { [ -z "$last" ] || [ "$file" -nt "$last" ]; }; then last="$file"; fi
 	done
 	HEADER="
-5. The scope of this review:
+7. The scope of this review:
 
 Lenses of this round:$started
 Not run on this commit:${left:- none}
 
-6. What was open before:
+8. What was open before:
 
 The last verdict: ${last:-none}
 
@@ -66,19 +66,23 @@ Started: $(date +%Y%m%d-%H%M%S)-$$
 else
 	# verdict waits for this line. The question can name another commit of the same change, such as its squash commit
 	HEADER="
-5. The first line after the title of your result. Copy it without changes, also if the question names another commit:
+7. The first line after the title of your result. Copy it without changes, also if the question names another commit:
 
 Commit: $(sed -n 's/^- SHA: //p' "$DIR/context.md")
 "
 fi
 
+mkdir -p "$DIR/evidence/$JOB" "$DIR/work/$JOB"
 cat > "$DIR/steps/$JOB-brief.md" <<BRIEF
 # Brief: $JOB
 
 1. Your prompt: $SKILL/prompts/$JOB.md
 2. The rules for every job: $SKILL/rules.md
 3. The context of the change: $DIR/context.md
-4. Save your result here: $DIR/step-results/$JOB.md$HEADER
+4. Save your result here: $DIR/step-results/$JOB.md
+5. Your evidence folder, for what the report links to: $DIR/evidence/$JOB
+6. Your work folder, for all other files: $DIR/work/$JOB
+$HEADER
 
 The user's question, in their words: ${QUESTION:-none, the prompt has the question}
 BRIEF

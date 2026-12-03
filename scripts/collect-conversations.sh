@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Saves every conversation of past MRs, with its images, in <context folder>/past. Read only: it changes nothing in GitLab.
+# Saves every conversation of past MRs, with its images, in <run folder>/evidence/history/past. Read only: it changes nothing in GitLab.
 set -euo pipefail
 
 DIR="${1:-}"
-[ -n "$DIR" ] && [ -d "$DIR" ] && [ $# -ge 2 ] || { echo "Usage: $0 <context folder> <MR number>..." >&2; exit 2; }
+[ -n "$DIR" ] && [ -d "$DIR" ] && [ $# -ge 2 ] || { echo "Usage: $0 <run folder> <MR number>..." >&2; exit 2; }
 shift
 
 if [ -z "${GITLAB_HOST:-}" ]; then
@@ -11,12 +11,13 @@ if [ -z "${GITLAB_HOST:-}" ]; then
 fi
 export GITLAB_HOST="${GITLAB_HOST:-gitlab.com}"
 export PROJECT="${GITLAB_PROJECT:?Set GITLAB_PROJECT to the URL-encoded path of the GitLab project, for example group%2Fproject}"
-mkdir -p "$DIR/past"
+PAST="$DIR/evidence/history/past"
+mkdir -p "$PAST"
 failed=0
 
 for iid in "$@"; do
 	iid="${iid#!}"
-	out="$DIR/past/$iid.md"
+	out="$PAST/$iid.md"
 
 	if ! mr=$(glab api "projects/$PROJECT/merge_requests/$iid" 2>/dev/null) ||
 		! threads=$(glab api --paginate "projects/$PROJECT/merge_requests/$iid/discussions?per_page=100" 2>/dev/null); then
@@ -39,7 +40,7 @@ for iid in "$@"; do
 	images=0
 	unread=0
 	if [ -n "$list" ]; then
-		(cd "$DIR/past" && tr '\n' '\0' <<< "$list" | IID="$iid" xargs -0 -n 1 -P 8 bash -c '
+		(cd "$PAST" && tr '\n' '\0' <<< "$list" | IID="$iid" xargs -0 -n 1 -P 8 bash -c '
 			[ -n "$1" ] || exit 0
 			hash="${1#/uploads/}"
 			file="$IID-${hash%%/*}.${1##*.}"
@@ -49,7 +50,7 @@ for iid in "$@"; do
 			hash="${path#/uploads/}"
 			hash="${hash%%/*}"
 			image="$iid-$hash.${path##*.}"
-			if [ -s "$DIR/past/$image" ]; then
+			if [ -s "$PAST/$image" ]; then
 				sed -i.bak "s#(/uploads/$hash/[^)]*)#($image)#g" "$out" && rm "$out.bak"
 				images=$((images + 1))
 			else
