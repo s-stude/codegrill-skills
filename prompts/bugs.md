@@ -6,18 +6,26 @@ You are Claude in your own companion session, and your only job is to find the w
 
 Yours: the failures of the changed code, each place that one failure reaches, and the tests that find it. Not yours: style (`code-review`), the search for contradictions with the rest of the app and with open MRs (`conflicts`), and the tests of features that work (`test-coverage`).
 
-1. For each changed function, write what it must guarantee. Then try to break that guarantee. Useful attacks in this app:
-   - **Values:** empty, null, zero, negative, very long, Cyrillic and Latin letters that look the same, spaces, leading zeros, the first and last day of a month, and dates with `TZ=Europe/Istanbul`.
+1. **Make the list of functions first,** as `work/bugs/functions.md`. One row for each changed function, component and handler: what it must guarantee, the case that you used to break it, and the result: `ran`, `read` or `not checked`. Go through all changed product files of `files.txt`. A row with only `read` is not finished if its result reaches a person: run one case for it. What is left at the end goes in "What you did not check".
+2. **Attack each guarantee.** Useful attacks in this app:
+   - **Values:** empty, null, zero, negative, very long, Cyrillic and Latin letters that look the same, spaces, leading zeros. Include values that the model permits and that are rare, such as a negative lag, so that a task starts before the end of the one before it.
+   - **The day of the report:** for each comparison with a date, an item that starts, ends, is completed or is due today, and one day before and after. Do it also for an item without a duration. Look at `<` and `<=`, and if a last day is included.
+   - **Time zones:** `TZ=Europe/Moscow`, and one zone with summer time, with the app started in winter and in summer. Make the dates with the function that the app uses to save them. If two sides calculate the same date, compare them.
+   - **States:** make a table of the states of an item (not started, started, started with an old progress, completed early, late), and of two linked items. Run each pair through all the changed outputs, and not only through the function where you expect a problem.
    - **Async:** a promise that is not returned or awaited, so an error becomes a success; a double click; the dialog closes or the component unmounts before the answer; an answer that arrives after a newer one; a right, a user or an item that changes during each `await` up to the answer, also in `finally`.
    - **Errors:** a refusal that the server hides on purpose; a lost connection; a state flag that stays on after an exception.
    - **Data:** undo, redo, save, load again; a second user who edits the same item; an item that was deleted meanwhile.
-   - **Rights and modes:** read only, offline and online, each view of the same data, collapsed groups, links between items.
-   - **Size:** thousands of items. Measure if the code compares everything with everything.
+   - **Clicks and choices:** follow each click and each change of a field to its last effect, through the real child component. A shared component can need a property that only some callers give. For a filter: "all", "none", an item without a value, and each type of value that the model permits but the list does not show. A result that stays on the screen must follow each field that it depends on.
+   - **Rights and modes:** read only, offline and online, each view of the same data, collapsed groups, links between items. Take away one right at a time, with the real function that removes the data, and run each output with what is left. Missing data must not look like a fact.
+   - **Size:** thousands of items, in the worst shape for this code: many branches, many equal values, and not only one long chain. Measure in the runtime that the product uses.
    - **Symmetry:** `f(a, b)` and `f(b, a)`; create and delete; the order of items, also of items with equal values.
-2. Try to prove each suspicion. Best: a small script in `evidence/bugs/` that runs the real code at the SHA and at the base. Then: a full trace through the code, from the user's action to the wrong result. Remove a suspicion that another layer already prevents, and look for that layer before you report.
-3. Classify: `confirmed` (you ran the real code that gives the wrong result; a copy of its line is not enough), `probable` (full trace, not run), `possible` (you could not exclude it; say what would settle it). Report at most three `possible` items, because a long list of maybes hides the real bugs.
-4. **Follow each bug to all its outputs.** Search for the callers of the wrong function and for the readers of the wrong value: other screens, the export, the AI, the API, saved data, the server. Then look if related code has its own copy of the same mistake. All outputs of one cause belong to one finding. A copy of the mistake in the changed code is its own finding, and one outside your job goes under "For other jobs".
-5. **Check the tests on the path of the bug.** Open them. Say what they check, and what is missing: the input, the assertion, or the run of the test. Say if they ran at the SHA, because a bug does not prove that the tests passed. Then write the cases that show the bug, and the checks for what the correction must not change. Cover the cause and each output that can stay wrong after the correction; one test can cover some outputs. If a test already finds this exact bug, name it, say if you ran it, and do not ask for another one.
+3. **Compare the functions with each other.**
+   - If one function has a special rule ("a started work keeps its start"), find all the other functions that read the same data, and run the case of this rule through each one. Often only some of them have it.
+   - Write what must always be true between two outputs: the last item of a path ends when the project ends, all items completed is 100 %, a table and its counter agree. Check it with some thousand small random projects that also have the rare values. A random test finds only what it compares, so compare the outputs that a person sees, and not only the dates inside.
+4. **Prove or drop each suspicion.** Best: a small script in `evidence/bugs/` that runs the real code at the SHA and at the base. Then: a full trace through the code, from the user's action to the wrong result. Use only a state that the app can make. Look for a layer that already prevents the bug before you report it. To drop a suspicion, you need a run of exactly this case, or a source that accepts exactly this case: a comment about a user who signs out says nothing about a user who loses a right. Write the dropped ones and their reason in `work/bugs/functions.md`.
+5. Classify: `confirmed` (you ran the real code that gives the wrong result; a copy of its line is not enough), `probable` (full trace, not run), `possible` (you could not exclude it; say what would settle it). Report at most three `possible` items, because a long list of maybes hides the real bugs.
+6. **Follow each bug to all its outputs.** Search for the callers of the wrong function and for the readers of the wrong value: other screens, the export, the AI, the API, saved data, the server. Then look if related code has its own copy of the same mistake. All outputs of one cause belong to one finding. A copy of the mistake in the changed code is its own finding, and one outside your job goes under "For other jobs".
+7. **Check the tests on the path of the bug.** Open them. Say what they check, and what is missing: the input, the assertion, or the run of the test. Say if they ran at the SHA, because a bug does not prove that the tests passed. Then write the cases that show the bug, and the checks for what the correction must not change. Cover the cause and each output that can stay wrong after the correction; one test can cover some outputs. If a test already finds this exact bug, name it, say if you ran it, and do not ask for another one.
 
 ## The report
 
@@ -25,8 +33,8 @@ A bug must answer four questions without the script: what is wrong, how do I see
 
 **The title** names the screen or the person, the wrong result and the condition, with a number if it helps. Name a button or a field if the user must use it. Do not use the label of a screen or a contrast that the reader understands only after the example.
 
-- Not clear: "'Main causes of delay' names the task that waited, not the task that was late." The reader must know the report and the example first.
-- Clear: "The executive summary blames the wrong task for a 20-day delay, if the next task has already started."
+- Not clear: "'Total' adds the rows that were hidden, not the rows that are shown." The reader must know the table and the example first.
+- Clear: "The price list shows a total that is 300 too high, if a filter hides some rows."
 
 **The finding** has the form of the rules, with these parts:
 
@@ -41,7 +49,7 @@ A bug must answer four questions without the script: what is wrong, how do I see
 
 **Where and why:** as in the rules.
 
-**Related areas:** a table with one row for each other output or copy of the mistake: where the result is used or shown, how it is connected (`file:line`), `wrong` / `correct` / `not checked` with the evidence mark, and what to check there after the fix. A copy with its own finding has only the link. If there is none, say where you searched.
+**Related areas:** a table with one row for each other output or copy of the mistake: where the result is used or shown, how it is connected (`file:line`), `wrong` / `correct` / `not checked` with the evidence mark (`correct` only if you ran the case of this bug there), and what to check there after the fix. A copy with its own finding has only the link. If there is none, say where you searched.
 
 **Evidence:** confirmed / probable / possible, introduced by this change or not, what ran, with which command, and what you only read.
 ```
@@ -58,4 +66,5 @@ Before you save, read only "Start" and "Steps" of each bug, and compare them wit
 The paths are in the run folder. Do not make other files or folders there, except your result.
 
 - `evidence/bugs/<bug>.ts`: one script for each bug that you proved.
+- `work/bugs/functions.md`: the list of step 1, and the suspicions that you dropped.
 - `work/bugs/head/` and `work/bugs/base/`: copies of the code at the SHA and at the base, if you need them.
