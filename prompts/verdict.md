@@ -10,9 +10,9 @@ The other sessions did not see each other. They found the same problem from diff
 
 1. **Read every `step-results/*.md` completely**, each one to its last line. Leave out `verdict.md`: it is your own output, from an earlier run if it is there. The sections at the end ("Existed before", "For other jobs", "Not checked", follow-ups) often hold what no other file has. Compare the list with the jobs that exist (`prompts/`). A job has **no usable result** if the file is missing, empty or cut off, is for another commit than `context.md`, or says itself that it could not do its work. Do not use such a result as proof, and do not do the missing job yourself.
 
-2. **Make the list of all items**: findings, notes for other jobs, proposals, missing tests, texts to paste, open questions. Give each one its source. This list is your control: at the end, each item is in the review, joined with another item, or rejected with a reason.
+2. **Make the list of all items**: findings, notes for other jobs, proposals, missing tests, texts to paste, open questions. Give each one its source. Below each finding, list its facts: each failure case with its numbers, each code location, the cause, the effects, the proof of the expected result, and the fix with its conditions. This list is your control: at the end, each item and each of its facts is in the review, joined with the same item or fact from another job, or rejected with a reason.
 
-3. **Join the items that have one cause.** One cause is one finding, also if five jobs describe it with five examples. Keep the best example and the strongest evidence, and name all the sources. Agreement is not proof: sessions that read the same line can make the same mistake. Do not join two problems only because they are in the same function: they can need different decisions.
+3. **Join the items that have one cause.** One cause is one finding, also if five jobs describe it with five examples. Keep each different failure case, each code location, the cause and the fix. Two cases are different if they go through different code, need a different condition in the fix, or give the user a different wrong result: a fix made from only one of them can miss the other. Leave out only what says the same thing again. Keep the strongest evidence, and name all the sources. Agreement is not proof: sessions that read the same line can make the same mistake. Do not join two problems only because they are in the same function: they can need different decisions.
 
 4. **Settle the disagreements.** Results differ in facts, in severity, and in what to do.
    - Facts: check the code at the SHA, or run the case again. Say what is correct and who was wrong.
@@ -24,7 +24,7 @@ The other sessions did not see each other. They found the same problem from diff
 
 6. **List what a person must still check.** List the effects of the diff: what a user, another program or the stored data gets from the change. For each one, say if the proof was done at this SHA and by whom (a step that ran it, or the author with evidence). The jobs read code and run small tests, so the check in the real app and the run on a real database are usually open. An open check does not change the verdict, but the reader must see it directly below the list of what blocks.
 
-7. **Write the review** in the form below, all sections except "Result". Write the details first and the action items from them. Then go through the list from step 2 and check that no item is lost.
+7. **Write the review** in the form below, all sections except "Result". Write the details first and the action items from them. Then go through the list from step 2, item by item and fact by fact, with the step file open next to your text. An item with an ID in the review can still have lost a second case, a code location or its fix. Add what is missing. For `bugs.md`, do this for each line of each finding.
 
 8. **Verdict.** Do this last, when the review is complete, and put it at the top of the file. The answer is `merge` or `no-merge`, nothing between them.
 
@@ -118,6 +118,20 @@ What is proved and what is not, and the table of the six levels: level, feasible
 
 ## Code
 ## Bugs
+
+### BUG-1
+**<severity>, <blocks / caused by this change / existed before>: <title>.** What occurs, and the effect for the user.
+
+- Steps: the start state, with its dates and numbers, and what the user does
+- Expected: and how we know it
+- Actual: a table if there are some cases
+- Other cases: each different one, with its numbers
+- Where: each file:line and what is wrong there, evidence mark, confirmed / probable / possible
+- Cause:
+- Do: the smallest fix, its conditions, and the test to add
+- Limits: who is affected, how often, and what is assumed or not checked
+- Sources: jobs, and the path of the script that shows the bug
+
 ## Conflicts
 ## UX
 ## Docs
@@ -160,12 +174,13 @@ Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with 
 - Each action item has one section, and the heading is only the ID (`### TEST-1`), so that the link `[TEST-1](#test-1)` works in each viewer. The title is the first bold line below it.
 - Tell each finding once, in the lens where the work is, also when five steps found it. All other places link to the ID.
 - A finding that needs no work (an accepted loss, for example) has an ID and a section too, and no row in the action items. Say why it is accepted.
+- **Bugs keep all the details of `bugs.md`.** Start from its text and add what the other jobs and your own check found. Do not summarize it: keep the tables, numbers, conditions, code locations and the fix. Change only what your check showed to be wrong, and say so. Leave out a line of the form only if no source has anything for it. Bugs with different causes have their own sections, also when they are small. The developer must be able to repeat and correct the bug from this section alone.
 - Put the text to paste in a code block. Put long proposals (test code, mock-ups) as a short summary and a relative link to the file that has them.
 - The order of the lenses is the same in the table and in the details: the lens that blocks first.
 
 Before you save, check that each link to an ID has its heading, that each ID of the details has a row or the reason why it has none, and that each linked file exists.
 
-Leave out a group, a lens section or a line of the summary that has nothing to say, but never "Result", the table of lenses with all its rows, "Action items", "Not checked" and "About this review". If a lens has no section, its row has no link. Comprehensive means that nothing important is lost, not that everything is repeated: the review must be much shorter than all the results together.
+Leave out a group, a lens section or a line of the summary that has nothing to say, but never "Result", the table of lenses with all its rows, "Action items", "Not checked" and "About this review". If a lens has no section, its row has no link. Comprehensive means that no fact of a finding is lost, not that everything is repeated. The review becomes shorter because each finding is told once and in few words, never because a case, a code location, a cause or a fix is left out. There is no limit for the length of the details: only the part above them must be short.
 
 In the session, give the action items of groups 1 to 4 and the path of the full review. End with the result and the table of lenses, so that it is the last thing the user reads.
 
