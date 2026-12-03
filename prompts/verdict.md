@@ -40,7 +40,7 @@ The other sessions did not see each other. They found the same problem from diff
    ```text
    ⚠️ THE REVIEW IS NOT COMPLETE: <job>, <job> gave no usable result (<why>).
    Nobody answered: <the question of each job>.
-   RUN AGAIN: grill-change <the Subject of context.md> <job> <job> verdict
+   RUN AGAIN: @@skill:change@@ <the Subject of context.md> <job> <job> verdict
    ```
 
    Then give the rest of the review as usual, and say which verdict the steps with a result would give.

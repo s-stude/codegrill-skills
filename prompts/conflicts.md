@@ -11,7 +11,7 @@ Yours: unchanged code and stored data that depend on the old behaviour. Not your
 3. Compare with the other open MRs. This takes approximately one minute and writes `overlaps.txt`:
 
    ```bash
-   bash .agents/skills/grill-change/scripts/collect-overlaps.sh <context folder>
+   bash @@dir@@/scripts/collect-overlaps.sh <context folder>
    ```
 
    If it says `INCOMPLETE`, repeat that in your report. An unread MR is not "no overlap".

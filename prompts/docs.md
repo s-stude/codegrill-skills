@@ -12,7 +12,7 @@ This job proposes the updates. It does not edit the docs, because the change bel
 2. Search the docs at the SHA for each fact: the symbol, the file name, the number, and the idea in the words of each language of the project. A rule is often described without the name of the function.
 
    ```bash
-   git grep -nIi -E "<symbol>|<synonym>" "$SHA" -- '*.md' .agents/skills changelog
+   git grep -nIi -E "<symbol>|<synonym>" "$SHA" -- '*.md' .agents/skills skills changelog
    ```
 
    | Place | Holds |

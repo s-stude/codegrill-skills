@@ -1,9 +1,6 @@
----
-name: grill-change
-description: Grill a change before it is merged - a GitLab merge request, a remote or local branch, or some commits - with separate jobs - code review, test coverage, history (did we do this before), conflicts with other app areas, potential bugs, confusing UX, project docs. Each job is a separate Claude in its own agterm companion session. Use it when the user says "grill", "grill MR 160", "grill my branch", "grill the last 3 commits", "check this from all sides", "is this branch ready for an MR", or asks one of the single questions about an MR, a branch or commits - "did we do this in the past", "what can this break", "do tests cover it", "is the UX confusing", "find bugs in this MR", "are the docs updated". Needs commits, so not for an idea or uncommitted changes. Not for a short review in the present session, answering reviewers' comments or fixing the pipeline, and not for opening an MR.
----
-
 # Grill a change
+
+The skill that sent you here names the lenses. A lens is one of the jobs below, all except `verdict`.
 
 You are the dispatcher. You collect the context, start the companion sessions and give the user the links. You do not do the jobs.
 
@@ -41,13 +38,13 @@ The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab`
 
    Ask only if the words fit two subjects. Only commits can be grilled. If the user has only an idea or uncommitted changes, say that and stop.
 
-2. **Choose the jobs.** If the user names jobs, run those: `grill-change 160 history ux` runs two. A question that fits one job runs only that job. In all other cases run all seven, for each kind of subject, and then `verdict`. Do not leave out a job because the change looks simple: `verdict` gives `no-merge` when a result is missing, and a job with nothing to find is short. After a run of some jobs, start `verdict` only if the user asks for one review. `grill-change 160 verdict` joins the results that are already there.
+2. **Choose the jobs.** If the user names jobs, run those: `@@skill:change@@ 160 history ux` runs two. A question that fits one job runs only that job. In all other cases run all seven, for each kind of subject, and then `verdict`. Do not leave out a job because the change looks simple: `verdict` gives `no-merge` when a result is missing, and a job with nothing to find is short. After a run of some jobs, start `verdict` only if the user asks for one review. `@@skill:change@@ 160 verdict` joins the results that are already there.
 
 3. **Collect the context once.** All jobs read the same snapshot, so they judge the same commit.
 
    ```bash
-   bash .agents/skills/grill-change/scripts/collect-context.sh mr 160    # prints the folder: tmp/grill-change/mr-160
-   bash .agents/skills/grill-change/scripts/collect-context.sh branch --goal "undo must bring back the deleted invoice, plan: docs/..."
+   bash @@dir@@/scripts/collect-context.sh mr 160    # prints the folder: tmp/grill-change/mr-160
+   bash @@dir@@/scripts/collect-context.sh branch --goal "undo must bring back the deleted invoice, plan: docs/..."
    ```
 
    - `--goal` is what the change must do, in the words of the user, with the path of the plan if there is one. Give it when you know it from the conversation, above all when there is no MR. Do not invent it: without a goal, the jobs use the commit messages, and they cannot say that a promise is missing.
@@ -59,7 +56,7 @@ The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab`
 4. **Start one companion for each job.** The last argument is the user's own question, if there is one:
 
    ```bash
-   bash .agents/skills/grill-change/scripts/open-companion.sh tmp/grill-change/mr-160 history "why do we ask for the same again?"
+   bash @@dir@@/scripts/open-companion.sh tmp/grill-change/mr-160 history "why do we ask for the same again?"
    ```
 
    The script writes a brief (paths and question), and starts Claude with it. Check in `agtermctl tree --json` that each new session runs `claude`, then give the user a link to each one (`agterm://session/<id>`). If you do the same research here, the user pays twice and gets two versions of the answer.
@@ -67,7 +64,7 @@ The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab`
    Each job has one open session. Exit code 6 means that an older session of this job is still open, also a finished one, which could later write over the new result. Before a second run, list the old sessions once for all the jobs that you want to start:
 
    ```bash
-   bash .agents/skills/grill-change/scripts/open-sessions.sh tmp/grill-change/mr-160 history docs verdict    # no names: all jobs
+   bash @@dir@@/scripts/open-sessions.sh tmp/grill-change/mr-160 history docs verdict    # no names: all jobs
    ```
 
    Show them to the user with their links and ask if you can close them. Close them only after a yes, with `agtermctl session close --undoable --target <id>`, because a conversation in them is lost. If the user wants to keep one, do not run that job again: they can ask the open session to do more.
@@ -77,7 +74,7 @@ The scripts need `bash`, `jq`, `shasum`, `claude`, git 2.38 or newer, and `glab`
 5. **Start `verdict` last**, in the same way:
 
    ```bash
-   bash .agents/skills/grill-change/scripts/open-companion.sh tmp/grill-change/mr-160 verdict
+   bash @@dir@@/scripts/open-companion.sh tmp/grill-change/mr-160 verdict
    ```
 
    You do not need to wait for the other jobs. This session first waits in the shell, without Claude and without tokens, until each started job has a result that is newer than its brief. It shows what it waits for, and the user can press Enter there to continue without a job that will not finish. Until then, `tree` shows no `claude` in it, and that is correct. If a saved result names another commit, the session sends a notification and shows the line to correct. Correct only that line, and only if the result is about the same change.
