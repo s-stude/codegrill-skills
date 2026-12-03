@@ -58,8 +58,8 @@ The section "Missing test cases" has every case that you recommend for the featu
 - The section is "Test cases for the bugs", and the heading is `### Bug case <number>` with the link `[Bug case 1](#bug-case-1)`, because `test-coverage` has its own `Case 1`.
 - Write only the cases that find the bugs of the report and check their corrections. Do not look for the missing tests of all features.
 - **Start** can say "the data of [Finding 1](#finding-1)" and add only what is different, for example the names of the fields in the code.
-- **Why no test failed** is one more line: the nearest existing test, and the value or state that it does not have. If you did not look, say so.
-- **Expected** is the correct result, so the case must fail at the SHA. Say if you ran it. Give exact values: a comparison of two outputs passes when both have the same mistake.
+- **Existing tests** is one more line: the nearest tests that you opened, what they check, what is missing (the input, the assertion, or the run), and if they ran at the SHA. If you did not look, say so.
+- **Expected** is the correct result, with exact values: a comparison of two outputs passes when both have the same mistake. Say which kind the case is, and if you ran it. A case that shows the bug fails at the SHA and passes after the correction. A check of what must stay the same passes on both.
 
 **The order of the report for `test-coverage`:** Answer, At a glance, Good, Test levels, Findings, Missing test cases, Features, Use cases, Do the tests work, then the other sections of the rules.
 
