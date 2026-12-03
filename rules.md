@@ -94,8 +94,9 @@ This is the severity scale, as questions. Take the first yes. If your prompt fix
 1. Is it impossible to accept the change or to continue the work with it? `blocker`.
 2. Can data be lost, can a person see or do something without the right, or can customer data or secrets get out? `critical`.
 3. Does a person get a wrong number, date, status, text or action in normal use? Or can they make a wrong decision, because a delay or a stop is hidden? `major`.
-4. Does it break a rule of the project, is a required proof missing, or is a doc of the project wrong now? `major`.
-5. All else is `minor`: the result is correct, but it is harder to see, to understand or to maintain.
+4. Does a normal action block the window or the server for some seconds, or use so much memory that the app can stop? `major`, also if the result is correct. Say with which size of project, and if you measured it or only read the code.
+5. Does it break a rule of the project, is a required proof missing, or is a doc of the project wrong now? `major`.
+6. All else is `minor`: the result is correct, but it is harder to see, to understand or to maintain.
 
 - These do not lower a severity: a text that says "this is an estimate", a correct value in another place, a choice that the author knows about, or a small correction.
 - A wrong result is accepted only if the goal or the team accepted this exact result. Name the source.
