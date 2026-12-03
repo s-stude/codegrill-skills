@@ -44,7 +44,7 @@ Highest severity that existed before: <the same scale>
 The final verdict on the change (`merge` or `no-merge`) comes from these lines of all the steps and from the conflicts with the target in `context.md`, and only the `verdict` session gives it. Do not give a merge verdict in your own step. Choose the severity by the effect, not by the verdict that you expect. Then:
 
 1. **Answer:** one to three sentences that answer the question of the job and name the main problems with their numbers.
-2. **At a glance:** a table with one row for each finding: number, severity, problem, what must change. The reader sees here what is bad and what to do.
+2. **At a glance:** a table with one row for each finding: number, severity, problem, what must change. The reader sees here what is bad and what to do. The number is a link to the heading of the finding: `[1](#finding-1)`. Link to a finding in the same way in all other places of the report.
 3. **Good:** a few specific things that you checked and found correct, and if you read them or ran them. Do not say that the full feature works.
 4. **Findings,** the worst first, in the form below. Use the severities in `rules.md`: `blocker`, `critical`, `major`, `minor`.
 5. **Existed before this change** (if any).
@@ -56,7 +56,9 @@ Without findings, leave out the table and say it in the answer. The extra parts 
 ### The form of a finding
 
 ```markdown
-### <number>. <severity>: <who or what gets which wrong result, and when>
+### Finding <number>
+
+**<severity>: <who or what gets which wrong result, and when>**
 
 **Effect:** what goes wrong, for whom, and why it matters.
 **Example:** real values, the expected result and the actual result. Some cases are a small table.
@@ -65,6 +67,7 @@ Without findings, leave out the table and say it in the answer. The extra parts 
 **Evidence:** the mark, the script or source, and what is only `[inferred]` or was not run.
 ```
 
+- The heading is only `Finding <number>`, so that the link works in each viewer and stays correct when the title changes. The title is the bold line below it. Before you save, check that each link has its heading.
 - **The reader must understand the title without the text below it.** It tells the result that a person sees, and not how the code makes it. Use approximately 15 words, no chain of causes and no internal names.
   - Not clear: "Reports are open to users whose data the server cuts, and the builders count the cut data as facts."
   - Clear: "Reports show paid invoices as overdue to users who may not see all the project data."
