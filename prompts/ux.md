@@ -26,19 +26,19 @@ Yours: the tasks that this change adds or changes, from the first click to the r
    - a text promises more than the app does, or says "try again" when a second try cannot work;
    - data, money or tokens are lost without a warning, or there is no way back.
 
-   **The same fact must have the same value on each screen that the user sees in the task.** Compare the new numbers, dates and statuses with each other and with the screen that the task opens or comes from. Use the same items, date, mode, filter, rights, unit and rounding. If the two screens answer the same question, different values are a finding, and a notice does not correct it. If they answer different questions, the finding is that the labels do not show the difference.
+   **The same fact must have the same value on each screen that the user sees in the task.** Compare the new numbers, dates and statuses with each other and with the screen that the task opens or comes from. Use the same items, date, mode, filter, rights, unit and rounding. If the two screens answer the same question, different values are a finding, and a notice does not correct it. If they answer different questions, look if the labels show the difference. It is a finding only if a concrete case shows how the user takes one for the other.
 
-4. **How much work is it?** Count the steps of each task, from the same start to the same correct result, once for one item and once for many (20 tasks, 5 reports). Look for:
+4. **How much work is it?** Write the start and the completed result of each task, and count from the one to the other, once for one item and once for many (20 tasks, 5 reports). Confirmations, changes of the screen and a necessary return count too. If the way of today does not reach the result, write that and give no count. Look for:
    - the same selection or input again and again, with no action for many items;
    - a detail that needs some clicks, where each click is possible only after the one before it;
    - a window on top of a window, a jump to another screen without a way back, a value that the user must remember or copy;
    - a search, a filter, an open row or a scroll position that is lost after a return.
 
-   A count is a fact, and "inconvenient" is an opinion. Do not invent times, or how often people do it.
+   "Inconvenient" is an opinion, and a count is a fact only if you say how you got it: seen in the app, or an estimate from the code. Do not invent times, or how often people do it.
 
 5. **Can it be simpler?** Look for a solution in this order: a control or a path that this app already has; a longer and clearer label or a help text; an action directly at the place where the user sees the problem; an action for many items; one window less; the app keeps the place of the user. Fewer controls are not always simpler.
 
-6. **Try to break your own proposal.** Do the same tasks with it, also the one for many items, and count again. Say what the user loses. Compare each text that you propose with the code: the range that a field accepts, what a filter includes, the formula of a measure, when something costs money. A wrong help text is worse than none.
+6. **Try to break your own proposal.** Do the same tasks with it, also the one for many items, and count again. Both ways must have the same start and give exactly the same result: a list behind a number has the same items as the number. Say what the user loses. Compare each text that you propose with the code: the range that a field accepts, what a filter includes, the formula of a measure, when something costs money.
 
 7. **Look at other tools only if it helps to decide:** the interaction is new for this app, there are some good solutions, or the user asks. A control that does nothing and a missing explanation need no comparison. Take tools with the same task: products of the same kind, or the product type that has such a function. Open the official page that you cite and give the link, because memory is not a source. Say only what this page says. Take the principle, not the look.
 
@@ -59,7 +59,7 @@ Use the order and the form of the rules, with these additions:
   | Proposed | | | | | estimate |
 
 - **Change needed:** the proposal is here, and not in another section. Give the smallest change first, then what must stay. Add a small text mock-up if the layout changes, the final texts in each language of the app if a text changes, and what occurs on empty, error and undo if that changes. Say if it belongs in this change or in a separate one. If you compared tools, put the table "tool / what it does / source" here.
-- **Severity:** the questions of the rules. More work with a correct result is `minor`, and the number of clicks does not change that. A control that does nothing, a main task that cannot be completed, a wrong value, or a text or an old result that leads to a wrong decision is `major`. So a problem of clarity is `minor` only if the user still gets the correct result and makes the correct decision.
+- **Severity:** the questions of the rules, in their order. A number of clicks alone does not make a finding `major`. For an unclear text or an old result, show the input, what the user sees, and the wrong decision or action that follows: "somebody can misunderstand it" is not sufficient. A wrong result or a main action that fails is not `minor` because the cause is in the interface.
 - **Simplifications:** a section after the findings, for a better way where nothing is wrong. Each one has the heading `### Simplification <number>`, a bold title, the task, the table of the way now and proposed, what the user gains and loses, and the recommendation: this change, later or not. Give no severity. If it corrects a finding, it belongs in that finding.
 - **Tasks checked:** the last section before "What you did not check". One row for each task: the start and the result, the steps for one and for many items, read or run, and for each of the three questions "good", the link, or "not checked".
 

@@ -90,7 +90,7 @@ Without findings, leave out the table and say it in the answer. The extra parts 
 - If you must assume the expected result, decide it yourself instead of asking, and write "Assumption:" in "Change needed". If there is a second way to correct it, say which one you recommend.
 - A small finding can have one sentence for each part, and "Effect" and "Example" can be one part. A finding about docs, tests or history has the text, the missing test or the decision as its example. A missing test has its start state, its action and its exact expected result, there or behind a link in the same report.
 - **Do not write a risk as a defect.** If the code is correct now, the title says what is missing ("No test checks that..."), and "Effect" says what can go wrong later. If you changed the code to show something, say that first, and only then the wrong result.
-- **Test the correction like a finding.** Use it on the example and on the cases that work now, and say what it takes away. Compare each text, limit and formula in it with the code, because a wrong correction is a new defect.
+- **Check the correction like a finding.** Go through the example and the cases that work now with it, and say what it takes away. Follow a new value through each place that reads, saves or shows it. Compare each text, limit and formula in it with the code, because a wrong correction is a new defect. Say what you ran, what you only read, and what is only a proposal.
 - "Change needed" is complete when the person who does it has no question: what to do, how, where, and how to see that it is done. A link to a file in `evidence/` is an addition and not the instruction.
 
 ### The severity
