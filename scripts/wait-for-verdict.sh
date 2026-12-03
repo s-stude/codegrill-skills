@@ -8,7 +8,11 @@ DIR="$(cd "$DIR" && pwd)"
 BRIEF="$DIR/steps/verdict-brief.md"
 RESULT="$DIR/step-results/verdict.md"
 
+# The brief has the time of its start, so each start of verdict has another brief
+brief=$(cat "$BRIEF" 2> /dev/null) || brief=""
+
 finish_if_ready() {
+	[ "$(cat "$BRIEF" 2> /dev/null)" = "$brief" ] || { echo "verdict was started again, and this wait was for the earlier start. The wait of the new start reports it" >&2; exit 8; }
 	if [ -s "$RESULT" ] && [ "$RESULT" -nt "$BRIEF" ]; then
 		echo "$RESULT"
 		exit 0

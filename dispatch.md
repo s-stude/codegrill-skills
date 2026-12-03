@@ -92,7 +92,7 @@ If your commands run in a sandbox, as in Codex, ask for the permission to run th
    In Codex, and in each program where the end of a background command does not wake you, do not run it. Do not wait in the foreground either, and do not read the sessions or the results again and again: each look costs a full turn, and a review can take an hour. End your turn with the links, say that you do not wait, and that the user can ask you for the verdict when its session has finished. When they ask, look one time if `step-results/verdict.md` is there. If it is, report it as below. If not, say that it is not ready.
 
    - Exit code 0 prints the path of the verdict. Read its first part, up to "Details", and give the user: the result with its scope, the table "Since the last verdict" if there is one, the group "Must do", and the path. If the review is not complete, say that first.
-   - Exit code 8 means that there will be no verdict, and the message says why. Tell the user, and ask if you must start `verdict` again.
+   - Exit code 8 means that there will be no verdict, and the message says why. Tell the user, and ask if you must start `verdict` again. If the message says that it was started again already, do not start one more.
 
    Then stop. Fix nothing, also if you wrote the change yourself and the correction is small: the user decides what to correct. If they want corrections, do them as a separate task, and then grill the new commit with the lenses that they choose.
 

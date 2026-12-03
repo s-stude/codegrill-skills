@@ -33,7 +33,7 @@ The other sessions did not see each other. They found the same problem from diff
 
    What this round found and the last verdict does not have is **new**.
 
-   An ID is for one finding in all rounds. A finding that is still there or open keeps its ID, also if its text or severity changes. A new one gets the next free number of its lens, after the highest number in the last verdict. Never use the ID of a fixed finding again. The IDs of `QA` follow the same rule.
+   An ID is for one finding in all rounds. A finding that is still there or open keeps its ID, also if its text or severity changes. A new one gets the next free number of its lens, after the number in the line "Highest IDs" at the end of the last verdict. If that line is not there, use the highest number in the whole file. Never use the ID of a fixed finding again. The IDs of `QA` follow the same rule.
 
 8. **Write the review** in the form below, all sections except "Result". Write the details first and the action items from them. Then go through the list from step 2, item by item and fact by fact, with the step file open next to your text. An item with an ID in the review can still have lost a second case, a code location or its fix. Add what is missing. For `bugs.md`, do this for each line of each finding.
 
@@ -186,6 +186,7 @@ What is proved and what is not, and the table of the six levels: level, feasible
 
 ## About this review
 Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with a usable result>. Without: <the other lenses of this round, or "none">. Not run on this commit: <from your brief>.
+Highest IDs: <the highest number that was ever used for each lens and QA, for example BUG-12, UX-7, QA-2>.
 ```
 
 **The lenses.** The table in the review has a row for each lens of this round and for `QA`, and no row for a lens that was not run. Each step has one, and `QA` is for the checks of a person (step 6), which has no step: its row says "not checked" or "checked", and it never blocks.
@@ -219,6 +220,7 @@ Commit: <sha>. Warnings: <those of context.md, or "none">. Based on: <jobs with 
 - **Bugs keep all the details of `bugs.md`.** Start from its text and add what the other jobs and your own check found. Do not summarize it: keep the tables, numbers, conditions, code locations and the fix. Change only what your check showed to be wrong, and say so. Leave out a line of the form only if no source has anything for it. Bugs with different causes have their own sections, also when they are small. The developer must be able to repeat and correct the bug from this section alone.
 - Put the text to paste in a code block. Put long proposals (test code, mock-ups) as a short summary and a relative link to the file that has them.
 - The section "Since the last verdict" and the group and section "Open from earlier rounds" are there only if the brief names a last verdict and they have something to say. A fixed or not correct finding has no details any more, so its ID has no link.
+- "Highest IDs" is the only memory of the IDs of closed findings. Copy the line from the last verdict and change only the numbers that this round made higher. Keep a lens that did not run or has no open finding.
 - If a detail links to a file that was moved to `previous/`, correct the link.
 - The order of the lenses is the same in the table and in the details: the lens that blocks first.
 

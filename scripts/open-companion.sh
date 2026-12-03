@@ -60,6 +60,8 @@ Not run on this commit:${left:- none}
 6. What was open before:
 
 The last verdict: ${last:-none}
+
+Started: $(date +%Y%m%d-%H%M%S)-$$
 "
 else
 	# verdict waits for this line. The question can name another commit of the same change, such as its squash commit
