@@ -1,0 +1,13 @@
+{
+  "name": "grill",
+  "owner": {
+    "name": "akimh"
+  },
+  "plugins": [
+    {
+      "name": "grill",
+      "source": "./",
+      "description": "Grill a change before it is merged: an MR, a branch or some commits, with one lens or with all of them, and one verdict."
+    }
+  ]
+}
