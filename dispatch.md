@@ -103,6 +103,7 @@ Everything about one subject is in its folder in `tmp/grill-change/`: `mr-<numbe
 | `context.md`, `diff.patch`, `files.txt`, `paths.txt`, `commits.txt` | the snapshot that all jobs read |
 | `mr.json`, `notes.md` | the MR and its comments. A branch has them only if it has an open MR, and a range never |
 | `steps/<job>-brief.md`, `steps/start-<job>.sh` | what the companion was asked to do (the paths and the user's question), and how it was started |
+| `steps/<job>-prompt.md` | the prompt of the job with its placeholders filled in: the companion reads this copy |
 | `steps/verdict-sources.txt` | the run from which `verdict` takes the result of each lens |
 | `step-results/<job>.md` | the answer of the job |
 | `step-results/verdict.md` | the review of the change. `verdict-1.md` and so on are older ones, if `verdict` started again in this run |

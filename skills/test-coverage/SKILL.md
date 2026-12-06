@@ -7,4 +7,6 @@ description: Grill the tests of an MR, a branch or commits - is the change teste
 
 Lenses: test-coverage
 
-Read `@@dir@@/dispatch.md` and follow it with these lenses.
+Read `${CLAUDE_PLUGIN_ROOT}/dispatch.md` and follow it with these lenses.
+
+Placeholders: in `dispatch.md` and the files that it names, `@@dir@@` means `${CLAUDE_PLUGIN_ROOT}`, and `@@skill:NAME@@` means `/grill:NAME`.

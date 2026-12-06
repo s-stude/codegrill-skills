@@ -7,4 +7,6 @@ description: Find what is unclear or too much work for the user in an MR, a bran
 
 Lenses: ux
 
-Read `@@dir@@/dispatch.md` and follow it with these lenses.
+Read `${CLAUDE_PLUGIN_ROOT}/dispatch.md` and follow it with these lenses.
+
+Placeholders: in `dispatch.md` and the files that it names, `@@dir@@` means `${CLAUDE_PLUGIN_ROOT}`, and `@@skill:NAME@@` means `/grill:NAME`.

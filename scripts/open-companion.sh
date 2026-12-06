@@ -100,10 +100,16 @@ Commit: $(sed -n 's/^- SHA: //p' "$DIR/context.md")
 "
 fi
 
+# A copy of the prompt with the placeholders filled in, because Claude Code fills them only in SKILL.md.
+# In a Codex install they are filled in already, so the copy is the same as the prompt
+PROMPT="$DIR/steps/$JOB-prompt.md"
+skill_path=$(printf '%s' "$SKILL" | sed 's/[\\&#]/\\&/g')
+sed -e "s#@@dir@@#$skill_path#g" -e 's#@@skill:\([a-z-]*\)@@#/grill:\1#g' "$SKILL/prompts/$JOB.md" > "$PROMPT"
+
 cat > "$DIR/steps/$JOB-brief.md" <<BRIEF
 # Brief: $JOB
 
-1. Your prompt: $SKILL/prompts/$JOB.md
+1. Your prompt: $PROMPT
 2. The rules for every job: $SKILL/rules.md
 3. The context of the change: $DIR/context.md
 4. Save your result here: $DIR/step-results/$JOB.md

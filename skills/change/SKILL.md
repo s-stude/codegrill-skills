@@ -7,4 +7,6 @@ description: Grill a change before it is merged with all lenses - code review, b
 
 Lenses: code-review, test-coverage, history, conflicts, bugs, ux, docs
 
-Read `@@dir@@/dispatch.md` and follow it with these lenses.
+Read `${CLAUDE_PLUGIN_ROOT}/dispatch.md` and follow it with these lenses.
+
+Placeholders: in `dispatch.md` and the files that it names, `@@dir@@` means `${CLAUDE_PLUGIN_ROOT}`, and `@@skill:NAME@@` means `/grill:NAME`.

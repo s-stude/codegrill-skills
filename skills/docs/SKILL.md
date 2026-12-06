@@ -7,4 +7,6 @@ description: Find which project docs must be added, corrected or removed because
 
 Lenses: docs
 
-Read `@@dir@@/dispatch.md` and follow it with these lenses.
+Read `${CLAUDE_PLUGIN_ROOT}/dispatch.md` and follow it with these lenses.
+
+Placeholders: in `dispatch.md` and the files that it names, `@@dir@@` means `${CLAUDE_PLUGIN_ROOT}`, and `@@skill:NAME@@` means `/grill:NAME`.
