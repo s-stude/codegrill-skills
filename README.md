@@ -36,7 +36,7 @@ The branch to merge into is the target of the MR. For a branch or commits withou
 
 ### Install agterm
 
-Install agterm before grill. agterm is a terminal for macOS. Its `agtermctl` command lets grill open a session for each lens, and you can talk to each lens session there. It runs on Apple Silicon Macs with macOS 14 or later.
+Install [agterm](https://github.com/umputun/agterm) before grill. agterm is a terminal for macOS. Its `agtermctl` command lets grill open a session for each lens, and you can talk to each lens session there. It runs on Apple Silicon Macs with macOS 14 or later.
 
 With Homebrew:
 
