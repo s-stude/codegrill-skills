@@ -18,7 +18,7 @@ At the end, `verdict` reads the results of the lenses and writes one review with
 
 ## Requirements
 
-- agterm: each lens runs in an agterm companion session. Outside agterm, the scripts print a command to start each session in another terminal.
+- [agterm](https://github.com/umputun/agterm) with its `agtermctl` command: each lens runs in an agterm companion session. Outside agterm, the scripts print a command to start each session in another terminal. See [Install agterm](#install-agterm).
 - The `claude` CLI: the lens sessions are Claude Code, also when you start the grill from Codex.
 - `bash`, `jq`, `shasum`, and git 2.38 or newer.
 - `glab`, logged in to your GitLab (`glab auth status`).
@@ -34,11 +34,27 @@ The branch to merge into is the target of the MR. For a branch or commits withou
 
 ## Install
 
+### Install agterm
+
+Install agterm before grill. agterm is a terminal for macOS. Its `agtermctl` command lets grill open a session for each lens, and you can talk to each lens session there. It runs on Apple Silicon Macs with macOS 14 or later.
+
+With Homebrew:
+
+```bash
+brew install --cask umputun/apps/agterm
+```
+
+The cask also puts `agtermctl` on your `PATH`.
+
+Or download the latest `.dmg` from [the releases](https://github.com/umputun/agterm/releases), open it, and move `agterm.app` to `/Applications`. Then start agterm and select **Help ▸ Install Command Line Tool…** to put `agtermctl` on your `PATH`.
+
+Then start your Claude Code or Codex session in agterm, and make sure that `agtermctl tree` shows your session there. grill uses `agtermctl` directly, so the agterm skill is not necessary for it.
+
 ### Claude Code
 
 ```bash
 claude plugin marketplace add <URL of this repo, or its local folder>
-claude plugin install grill@grill
+claude plugin install grill@ahalilov-codegrill
 ```
 
 Then use `/grill:change 160` for all lenses, or one lens: `/grill:bugs`, `/grill:code-review`, `/grill:test-coverage`, `/grill:history`, `/grill:conflicts`, `/grill:ux`, `/grill:docs`.
