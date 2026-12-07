@@ -45,10 +45,23 @@ put() {
 		if [ "$(basename "$1")" = SKILL.md ]; then sed '/^Placeholders: /d' | cat -s; else cat; fi > "$2"
 }
 
+# In a git clone, only the files of the repo: not .idea/ or other local folders
+list_files() {
+	if git -C "$1" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+		(cd "$1" && git ls-files) | while read -r file; do
+			[ ! -f "$1/$file" ] || echo "./$file"
+		done
+	else
+		(cd "$1" && find . -type f ! -path './.*')
+	fi | while read -r file; do
+		[ "$(basename "$file")" = .DS_Store ] || echo "$file"
+	done
+}
+
 mkdir -p "$SHARED"
 printf '%s\n' "$SHARED" > "$SHARED/$MARKER"
-(cd "$SOURCE" && find . -type f ! -path './.git/*' ! -path './.claude-plugin/*' ! -path './skills/*' ! -path './tmp/*' \
-	! -name README.md ! -name LICENSE ! -name install-codex.sh ! -name .DS_Store) | while read -r file; do
+list_files "$SOURCE" | while read -r file; do
+	case "$file" in ./.claude-plugin/* | ./skills/* | ./tmp/* | ./README.md | ./install-codex.sh) continue ;; esac
 	put "$SOURCE/${file#./}" "$SHARED/${file#./}"
 done
 
@@ -56,7 +69,7 @@ for lens in $LENSES; do
 	folder="$TARGET/grill-$lens"
 	mkdir -p "$folder"
 	printf '%s\n' "$folder" > "$folder/$MARKER"
-	(cd "$SOURCE/skills/$lens" && find . -type f ! -name .DS_Store) | while read -r file; do
+	list_files "$SOURCE/skills/$lens" | while read -r file; do
 		put "$SOURCE/skills/$lens/${file#./}" "$folder/${file#./}"
 	done
 	sed -i.bak "1,/^name: /s/^name: .*/name: grill-$lens/" "$folder/SKILL.md" && rm "$folder/SKILL.md.bak"

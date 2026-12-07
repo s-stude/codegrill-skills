@@ -54,7 +54,7 @@ Codex has no plugins in this form, so a script copies the skills to its skills f
 ./install-codex.sh <other folder>  # for example <project>/.agents/skills
 ```
 
-It makes `grill/` with the shared files, and one skill `grill-<lens>/` for each lens. It replaces only the folders that it made. Run it again after each update.
+It makes `grill/` with the shared files, and one skill `grill-<lens>/` for each lens. In a git clone, it copies only the files in git. It replaces only the folders that it made. Run it again after each update.
 
 Then use `$grill-change 160`, `$grill-bugs`, and so on. Codex runs commands in a sandbox: the scripts need the network, your GitLab login and the agterm socket, so give them the permission to run outside it.
 
@@ -84,3 +84,7 @@ In the repo that you examine, in `tmp/grill-change/<subject>/run-NNN/`. Each run
 | `install-codex.sh` | the install for Codex |
 
 In `dispatch.md` and the prompts, `@@dir@@` is the folder of the plugin, and `@@skill:NAME@@` is the command of a skill. Claude Code gets their values from each `SKILL.md`. `install-codex.sh` writes the values into the files. `scripts/open-companion.sh` gives each lens session a copy of its prompt with the values filled in.
+
+## License
+
+MIT. See `LICENSE`.

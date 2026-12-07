@@ -2,7 +2,8 @@
   "name": "grill",
   "description": "Grill a change before it is merged: an MR, a branch or some commits, with one lens or with all of them, and one verdict.",
   "version": "1.0.0",
+  "license": "MIT",
   "author": {
-    "name": "akimh"
+    "name": "Akim Khalilov"
   }
 }
